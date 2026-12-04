@@ -32,7 +32,7 @@ COPY --from=builder /app/out/full/ .
 RUN --mount=type=secret,id=turbo_token,env=TURBO_TOKEN \
     pnpm turbo build --filter=deemix-webui... --filter=deemix-cli...
 
-FROM ghcr.io/linuxserver/baseimage-alpine:3.24 AS runner
+FROM ghcr.io/linuxserver/baseimage-alpine:3.25 AS runner
 
 RUN apk add --no-cache nodejs>=24.0.0
 
