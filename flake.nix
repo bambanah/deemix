@@ -13,47 +13,42 @@
       nixpkgs,
       flake-utils,
     }:
-    flake-utils.lib.eachDefaultSystem (
-      system:
-      let
-        pkgs = nixpkgs.legacyPackages.${system};
-
-        deemix = pkgs.callPackage ./pkgs/deemix.nix {
-          src = self;
-          nodejs = pkgs.nodejs_24;
-          pnpm = pkgs.pnpm_11;
-        };
-
-        withMain =
-          prog:
-          deemix.overrideAttrs (old: {
-            meta = old.meta // {
-              mainProgram = prog;
-            };
-          });
-      in
+    let
+      inherit (nixpkgs) lib;
+    in
       {
-        packages.default = deemix;
-        packages.webui = withMain "deemix-webui";
-        packages.cli = withMain "deemix-cli";
+        nixosModules.deemix-webui = ./nix/module.nix;
+      } // flake-utils.lib.eachDefaultSystem (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
 
-        apps.webui = {
-          type = "app";
-          program = "${deemix}/bin/deemix-webui";
-        };
-        apps.cli = {
-          type = "app";
-          program = "${deemix}/bin/deemix-cli";
-        };
-        apps.default = self.apps.${system}.webui;
+          deemix = pkgs.callPackage ./nix/package.nix {
+            src = self;
+            nodejs = pkgs.nodejs_24;
+            pnpm = pkgs.pnpm_11;
+          };
+        in
+        {
+          packages.default = deemix;
 
-        devShells.default = pkgs.mkShell {
-          inputsFrom = [ deemix ];
-          packages = [
-            pkgs.nodejs_24
-            pkgs.pnpm_11
-          ];
-        };
-      }
-    );
+          apps.webui = {
+            type = "app";
+            program = lib.getExe' deemix "deemix-webui";
+          };
+          apps.cli = {
+            type = "app";
+            program = lib.getExe' deemix "deemix-cli";
+          };
+          apps.default = self.apps.${system}.webui;
+
+          devShells.default = pkgs.mkShell {
+            inputsFrom = [ deemix ];
+            packages = [
+              pkgs.nodejs_24
+              pkgs.pnpm_11
+            ];
+          };
+        }
+      );
 }
