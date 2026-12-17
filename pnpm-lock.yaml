@@ -321,7 +321,7 @@ importers:
         version: 17.0.33
       '@vitejs/plugin-vue':
         specifier: ^5.1.3
-        version: 5.1.4(vite@6.4.5(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0))(vue@3.5.12(typescript@5.9.2))
+        version: 5.1.4(vite@6.4.6(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0))(vue@3.5.12(typescript@5.9.2))
       autoprefixer:
         specifier: ^10.4.20
         version: 10.4.20(postcss@8.5.23)
@@ -348,13 +348,13 @@ importers:
         version: 1.8.10
       vite:
         specifier: ^6.0.0
-        version: 6.4.5(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0)
+        version: 6.4.6(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0)
       vite-svg-loader:
         specifier: ^5.1.0
         version: 5.1.0(vue@3.5.12(typescript@5.9.2))
       vite-tsconfig-paths:
         specifier: ^5.1.4
-        version: 5.1.4(supports-color@5.5.0)(typescript@5.9.3)(vite@6.4.5(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0))
+        version: 5.1.4(supports-color@5.5.0)(typescript@5.9.3)(vite@6.4.6(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0))
       vue-tsc:
         specifier: ^2.2.8
         version: 2.2.8(typescript@5.9.2)
@@ -2827,6 +2827,7 @@ packages:
 
   electron-squirrel-startup@1.0.1:
     resolution: {integrity: sha512-sTfFIHGku+7PsHLJ7v0dRcZNkALrV+YEozINTW8X1nM//e5O3L+rfYuvSW00lmGHnYmUjARZulD8F2V8ISI9RA==}
+    deprecated: This package is archived and deprecated, it will not get any updates.
 
   electron-to-chromium@1.5.20:
     resolution: {integrity: sha512-74mdl6Fs1HHzK9SUX4CKFxAtAe3nUns48y79TskHNAG6fGOlLfyKA4j855x+0b5u8rWJIrlaG9tcTPstMlwjIw==}
@@ -3544,6 +3545,7 @@ packages:
   image-size@0.7.5:
     resolution: {integrity: sha512-Hiyv+mXHfFEP7LzUL/llg9RwFxxY+o9N3JVLIeG5E7iFIFAalxvRU9UZthBdYDEVnzHMgjnKJPPpay5BWf1g9g==}
     engines: {node: '>=6.9.0'}
+    deprecated: Please migrate to image-size@2.x
     hasBin: true
 
   import-fresh@3.3.1:
@@ -5722,8 +5724,8 @@ packages:
       vite:
         optional: true
 
-  vite@6.4.5:
-    resolution: {integrity: sha512-4enwjFfi4IwtEh0w+jPzpLVOFQiPHmmzPxcHXQOyEur47o6u0jE573DmGpjA+7irXoMLYRZD5ZaFUEneS3abPg==}
+  vite@6.4.6:
+    resolution: {integrity: sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
     hasBin: true
     peerDependencies:
@@ -7777,9 +7779,9 @@ snapshots:
       '@typescript-eslint/types': 8.39.1
       eslint-visitor-keys: 4.2.1
 
-  '@vitejs/plugin-vue@5.1.4(vite@6.4.5(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0))(vue@3.5.12(typescript@5.9.2))':
+  '@vitejs/plugin-vue@5.1.4(vite@6.4.6(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0))(vue@3.5.12(typescript@5.9.2))':
     dependencies:
-      vite: 6.4.5(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0)
+      vite: 6.4.6(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0)
       vue: 3.5.12(typescript@5.9.2)
 
   '@vitest/expect@4.1.11':
@@ -11905,18 +11907,18 @@ snapshots:
       - supports-color
       - typescript
 
-  vite-tsconfig-paths@5.1.4(supports-color@5.5.0)(typescript@5.9.3)(vite@6.4.5(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0)):
+  vite-tsconfig-paths@5.1.4(supports-color@5.5.0)(typescript@5.9.3)(vite@6.4.6(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0)):
     dependencies:
       debug: 4.4.1(supports-color@5.5.0)
       globrex: 0.1.2
       tsconfck: 3.1.3(typescript@5.9.3)
     optionalDependencies:
-      vite: 6.4.5(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0)
+      vite: 6.4.6(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0)
     transitivePeerDependencies:
       - supports-color
       - typescript
 
-  vite@6.4.5(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0):
+  vite@6.4.6(@types/node@24.2.1)(jiti@2.4.2)(terser@5.48.0)(tsx@4.20.4)(yaml@2.6.0):
     dependencies:
       esbuild: 0.25.9
       fdir: 6.5.0(picomatch@4.0.5)
