@@ -6,6 +6,7 @@
   pnpm,
   fetchPnpmDeps,
   pnpmConfigHook,
+  pnpmBuildHook,
   python3,
   makeWrapper,
 }:
@@ -18,23 +19,27 @@ stdenv.mkDerivation (finalAttrs: {
 
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
-    fetcherVersion = 3;
-    hash = "sha256-4a9/SuTRJoFkCStDTZSrgjXlee0ooMOeCpjAXmjevG4=";
+    fetcherVersion = 4;
+    hash = "sha256-IWhyDmi8Cti5F7Mg1zK/R99WJMZgjoII9xCAGklNq6Y=";
   };
 
   nativeBuildInputs = [
     nodejs
     pnpm
     pnpmConfigHook
+    pnpmBuildHook
     python3
     makeWrapper
   ];
 
-  buildPhase = ''
-    runHook preBuild
+  preBuild = ''
     patchShebangs node_modules packages/*/node_modules
-    pnpm run build
-    runHook postBuild
+    # package.json pins a newer pnpm than nixpkgs ships, so every pnpm invocation
+    # would try to download that version from the registry, which the sandbox has
+    # no network for. This has to go in pnpm-workspace.yaml: pnpm 11 reads its
+    # settings from there rather than .npmrc, and turbo does not forward
+    # undeclared env vars to the task processes that run the per-package builds.
+    echo 'pmOnFail: ignore' >> pnpm-workspace.yaml
   '';
 
   installPhase = ''
@@ -57,6 +62,6 @@ stdenv.mkDerivation (finalAttrs: {
     description = "deemix — Deezer downloader (webui server + cli)";
     homepage = "https://github.com/bambanah/deemix";
     license = lib.licenses.gpl3Only;
-    mainProgram = "deemix-webui";
+    mainProgram = "deemix-cli";
   };
 })
