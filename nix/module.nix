@@ -97,6 +97,8 @@ in {
         StateDirectory = "deemix-webui";
         User = cfg.user;
         Group = cfg.group;
+        Restart = "on-failure";
+        RestartSec = "10s";
       };
     };
   };
