@@ -62,6 +62,6 @@ stdenv.mkDerivation (finalAttrs: {
     description = "deemix — Deezer downloader (webui server + cli)";
     homepage = "https://github.com/bambanah/deemix";
     license = lib.licenses.gpl3Only;
-    mainProgram = "deemix-webui";
+    mainProgram = "deemix-cli";
   };
 })
