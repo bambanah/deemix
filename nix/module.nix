@@ -5,6 +5,9 @@
   ...
 }: let
   cfg = config.services.deemix-webui;
+
+  defaultUser = "deemix";
+  defaultGroup = "deemix";
 in {
   options.services.deemix-webui = {
     enable = lib.mkEnableOption "Enable deemix";
@@ -52,14 +55,30 @@ in {
       '';
       default = true;
     };
+
+    user = lib.mkOption {
+      type = lib.types.str;
+      default = defaultUser;
+      description = ''
+        Which user should deemix run under.
+      '';
+    };
+
+    group = lib.mkOption {
+      type = lib.types.str;
+      default = defaultGroup;
+      description = ''
+        Which group should deemix run under.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
-    users.users."deemix-webui" = {
+    users.users.${defaultUser} = lib.mkIf (cfg.user == defaultUser) {
       isSystemUser = true;
-      group = "deemix-webui";
+      group = "deemix";
     };
-    users.groups."deemix-webui" = {};
+    users.groups.${defaultGroup} = lib.mkIf (cfg.group == defaultGroup) {};
 
     systemd.services."deemix-webui" = {
       wantedBy = ["multi-user.target"];
@@ -76,8 +95,8 @@ in {
       serviceConfig = {
         ExecStart = lib.getExe' cfg.package "deemix-webui";
         StateDirectory = "deemix-webui";
-        User = "deemix-webui";
-        Group = "deemix-webui";
+        User = cfg.user;
+        Group = cfg.group;
       };
     };
   };
