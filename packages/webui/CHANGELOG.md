@@ -1,5 +1,12 @@
 # deemix-webui
 
+## 5.0.1
+
+### Patch Changes
+
+- 53ade47: Apply DEEMIX_MUSIC_DIR to the download location on every Docker start
+- 308934f: fix(webui): start search tabs from index 0 and fetch them on tab switch
+
 ## 5.0.0
 
 ### Major Changes

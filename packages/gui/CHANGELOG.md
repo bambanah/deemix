@@ -1,5 +1,13 @@
 # deemix-gui
 
+## 0.6.1
+
+### Patch Changes
+
+- Updated dependencies [53ade47]
+- Updated dependencies [308934f]
+  - deemix-webui@5.0.1
+
 ## 0.6.0
 
 ### Minor Changes
