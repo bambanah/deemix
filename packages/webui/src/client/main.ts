@@ -33,7 +33,9 @@ app.use(i18n);
 app.mount("#app");
 
 async function startApp() {
-	const connectResponse = await fetchData("connect");
+	const connectResponse = await fetchData("connect", {
+		child: Number(localStorage.getItem("accountNum")) || 0,
+	});
 	const spotifyStatus = connectResponse.spotifyEnabled ? "enabled" : "disabled";
 
 	if (connectResponse.deezerAvailable === "no-network") {
@@ -49,11 +51,8 @@ async function startApp() {
 	appInfoStore.setAppInfo(connectResponse.update);
 	loginStore.setSpotifyStatus(spotifyStatus);
 
-	let arl = localStorage.getItem("arl");
-
-	if (connectResponse.singleUser) {
-		if (connectResponse.singleUser.arl) arl = connectResponse.singleUser.arl;
-	}
+	if (connectResponse.singleUser) loginStore.removeARL();
+	const arl = localStorage.getItem("arl");
 
 	if (connectResponse.autologin) {
 		const accountNum = localStorage.getItem("accountNum");
@@ -81,7 +80,7 @@ async function startApp() {
 			loggedIn(result);
 		}
 	} else {
-		loggedIn({ status: 3, user: connectResponse.currentUser, arl });
+		loggedIn({ status: 3, user: connectResponse.currentUser, arl: arl ?? "" });
 	}
 
 	if (connectResponse.checkForUpdates) {

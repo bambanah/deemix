@@ -1,7 +1,10 @@
 import { Deezer } from "deezer-sdk";
 import { sessionDZ } from "@/deemixApp.js";
 import { logger } from "@/helpers/logger.js";
-import { getLoginCredentials } from "@/helpers/loginStorage.js";
+import {
+	getLoginCredentials,
+	resetLoginCredentials,
+} from "@/helpers/loginStorage.js";
 import { type ApiHandler } from "@/types.js";
 import {
 	DEEMIX_PACKAGE_VERSION,
@@ -34,6 +37,23 @@ const handler: ApiHandler["handler"] = async (req, res) => {
 		};
 	}
 
+	if (isSingleUser && !dz.loggedIn) {
+		const { arl } = getLoginCredentials();
+		if (arl) {
+			try {
+				const child = Number(req.query.child) || 0;
+				if (await dz.loginViaArl(arl, child)) {
+					deemix.startQueue(dz);
+				} else {
+					resetLoginCredentials();
+					sessionDZ[req.session.id] = new Deezer();
+				}
+			} catch (e) {
+				logger.error(e);
+			}
+		}
+	}
+
 	const result = <any>{
 		update,
 		autologin: !dz.loggedIn,
@@ -41,10 +61,8 @@ const handler: ApiHandler["handler"] = async (req, res) => {
 		deezerAvailable: await deemix.isDeezerAvailable(),
 		spotifyEnabled: deemix.plugins.spotify.enabled,
 		settingsData: deemix.getSettings(),
+		singleUser: isSingleUser,
 	};
-
-	if (isSingleUser && result.autologin)
-		result.singleUser = getLoginCredentials();
 
 	if (result.settingsData.settings.autoCheckForUpdates)
 		result.checkForUpdates = true;

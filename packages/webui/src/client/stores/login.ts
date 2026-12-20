@@ -42,7 +42,7 @@ export const useLoginStore = defineStore("login", {
 		clientMode: false,
 	}),
 	getters: {
-		isLoggedIn: (state) => !!state.arl,
+		isLoggedIn: (state) => !!state.arl || !!state.user.id,
 		isLoggedWithSpotify: (state) =>
 			!!state.spotifyUser.id && state.spotifyStatus === "enabled",
 	},

@@ -14,6 +14,10 @@ import { WebSocket, WebSocketServer } from "ws";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import { normalizePort } from "./helpers/port.js";
+import {
+	isLoopbackBindAddress,
+	isTrustedRequest,
+} from "./helpers/request-origin.js";
 import { getErrorCb, getListeningCb } from "./helpers/server-callbacks.js";
 import { registerApis } from "./routes/api/register.js";
 import indexRouter from "./routes/index.js";
@@ -25,13 +29,14 @@ const MemoryStore = memorystore(session);
 // TODO: Remove type assertion while keeping correct types
 const argv = yargs(hideBin(process.argv)).options({
 	port: { type: "string", default: "6595" },
-	host: { type: "string", default: "0.0.0.0" },
+	host: { type: "string", default: "127.0.0.1" },
 	locationbase: { type: "string", default: "/" },
 	singleuser: { type: "boolean", default: false },
 }).argv as Arguments;
 
 const serverPort = process.env.DEEMIX_SERVER_PORT ?? argv.port;
 const deemixHost = process.env.DEEMIX_HOST ?? argv.host;
+const loopbackOnly = isLoopbackBindAddress(deemixHost);
 const isSingleUser =
 	process.env.DEEMIX_SINGLE_USER === undefined
 		? !!argv.singleuser
@@ -59,6 +64,10 @@ const listener: Listener = {
 const deemixApp = new DeemixApp(listener);
 
 /* === Middlewares === */
+app.use((req, res, next) => {
+	if (isTrustedRequest(req, loopbackOnly)) return next();
+	res.status(403).send();
+});
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
@@ -93,7 +102,10 @@ const server = app.listen({
 	port: normalizePort(serverPort),
 	host: deemixHost,
 });
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({
+	server,
+	verifyClient: ({ req }) => isTrustedRequest(req, loopbackOnly),
+});
 
 if (process.env.NODE_ENV === "production") {
 	const publicPath = join(dirname(fileURLToPath(import.meta.url)), "public");

@@ -21,7 +21,7 @@ if (require("electron-squirrel-startup") === true) app.quit();
 
 const argv = await yargs(hideBin(process.argv)).options({
 	port: { type: "string", default: "6595" },
-	host: { type: "string", default: "0.0.0.0" },
+	host: { type: "string", default: "127.0.0.1" },
 	dev: { type: "boolean", default: false },
 }).argv;
 
@@ -29,7 +29,7 @@ import path from "node:path";
 
 const PORT = process.env.DEEMIX_SERVER_PORT || argv.port;
 process.env.DEEMIX_SERVER_PORT = PORT;
-process.env.DEEMIX_HOST = argv.host;
+process.env.DEEMIX_HOST ??= argv.host;
 
 let win: BrowserWindow | null = null;
 

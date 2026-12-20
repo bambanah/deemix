@@ -419,6 +419,8 @@ const en = {
 			executeCommand: {
 				title: "Command to execute after download",
 				description: "Leave blank for no action",
+				configOnly:
+					"For security, this can only be changed by editing config.json in the deemix config folder.",
 			},
 		},
 		spotify: {

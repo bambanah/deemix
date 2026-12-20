@@ -96,7 +96,7 @@ Downloads are performed as `PUID:PGID`, so files are owned the same way as web U
 Build and run the webui server or cli reproducibly with [Nix](https://nixos.org) (flakes enabled):
 
 ```bash
-nix run github:bambanah/deemix#webui      # start the webui server on 0.0.0.0:6595
+nix run github:bambanah/deemix#webui      # start the webui server on 127.0.0.1:6595
 nix run github:bambanah/deemix#cli -- <url>  # download a track/playlist
 
 nix build github:bambanah/deemix#webui    # build only, result in ./result
