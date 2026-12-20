@@ -3,6 +3,7 @@ packages:
 
 blockExoticSubdeps: false
 nodeLinker: "hoisted"
+savePrefix: ""
 
 allowBuilds:
   electron: true

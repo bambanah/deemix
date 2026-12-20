@@ -25,16 +25,16 @@
 		"@electron-forge/maker-zip": "7.11.2",
 		"@electron-forge/plugin-auto-unpack-natives": "7.11.2",
 		"@electron/rebuild": "4.0.4",
-		"@types/yargs": "^17.0.33",
+		"@types/yargs": "17.0.33",
 		"electron": "37.2.6",
-		"esbuild": "^0.25.8",
-		"node-gyp": "^11.3.0"
+		"esbuild": "0.25.8",
+		"node-gyp": "11.3.0"
 	},
 	"dependencies": {
 		"deemix-webui": "workspace:*",
-		"electron-context-menu": "^4.1.0",
-		"electron-squirrel-startup": "^1.0.1",
-		"electron-window-state-manager": "^0.3.2",
-		"yargs": "^17.7.2"
+		"electron-context-menu": "4.1.0",
+		"electron-squirrel-startup": "1.0.1",
+		"electron-window-state-manager": "0.3.2",
+		"yargs": "17.7.2"
 	}
 }
