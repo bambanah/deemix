@@ -22,8 +22,13 @@ else
 	chown -R "$PUID":"$PGID" "$DEEMIX_DATA_DIR"
 fi
 
-# Fix misconfigured download locations. The container's download map is always /downloads.
-if [ -f "/config/config.json" ]; then
-	jq '.downloadLocation = "/downloads"' /config/config.json >tmp.$$.json && mv tmp.$$.json /config/config.json
-	chown "$PUID":"$PGID" /config/config.json
+# Reset the download location only when it is missing or does not exist in the container.
+CONFIG_FILE="${DEEMIX_DATA_DIR%/}/config.json"
+if [ -f "$CONFIG_FILE" ]; then
+	current=$(jq -r '.downloadLocation // ""' "$CONFIG_FILE")
+	if [ -z "$current" ] || [ ! -d "$current" ]; then
+		printf '[cont-init.d] Download location "%s" not found, resetting to %s\n' "$current" "$DEEMIX_MUSIC_DIR"
+		jq --arg dir "$DEEMIX_MUSIC_DIR" '.downloadLocation = $dir' "$CONFIG_FILE" >"/tmp/config.$$.json" && mv "/tmp/config.$$.json" "$CONFIG_FILE"
+		chown "$PUID":"$PGID" "$CONFIG_FILE"
+	fi
 fi
