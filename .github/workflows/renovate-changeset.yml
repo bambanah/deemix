@@ -1,0 +1,55 @@
+name: Renovate Changeset
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - packages/*/package.json
+
+jobs:
+  renovate-changeset:
+    if: github.event.pull_request.user.login == 'renovate[bot]'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+
+      - name: Add changeset for production dependency changes
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          file=".changeset/${HEAD_REF//\//-}.md"
+          [ -e "$file" ] && exit 0
+
+          base=$(git merge-base "origin/$BASE_REF" HEAD)
+          packages=()
+          for manifest in $(git diff --name-only "$base" HEAD -- 'packages/*/package.json'); do
+            if [ "$(git show "$base:$manifest" | jq -S .dependencies)" != "$(jq -S .dependencies "$manifest")" ]; then
+              packages+=("$(jq -r .name "$manifest")")
+            fi
+          done
+          [ ${#packages[@]} -eq 0 ] && exit 0
+
+          {
+            echo "---"
+            printf '"%s": patch\n' "${packages[@]}"
+            echo "---"
+            echo
+            echo "${TITLE#*: }"
+          } > "$file"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$file"
+          git commit -m "chore(changeset): add changeset for $HEAD_REF"
+          git push
