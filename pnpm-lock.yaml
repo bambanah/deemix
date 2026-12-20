@@ -193,8 +193,8 @@ importers:
         specifier: 7.11.2
         version: 7.11.2(bluebird@3.7.2)(supports-color@8.1.1)
       '@electron/rebuild':
-        specifier: 4.0.4
-        version: 4.0.4(supports-color@8.1.1)
+        specifier: 4.2.1
+        version: 4.2.1(supports-color@8.1.1)
       '@types/yargs':
         specifier: 17.0.33
         version: 17.0.33
@@ -644,8 +644,8 @@ packages:
     engines: {node: '>=12.13.0'}
     hasBin: true
 
-  '@electron/rebuild@4.0.4':
-    resolution: {integrity: sha512-Rzc39XPdk/+/wBG8MfwAHohXflep0ITUfulb6Rgz3R0NeSB1noE+E9/M/cb8ftCAiyDD9PPhLuuWgE1GaInbKg==}
+  '@electron/rebuild@4.2.1':
+    resolution: {integrity: sha512-IS4pG3BysRrCLJ8xTAfvg+IQDbiUoAzdJy2SfjcYKnLDy5DpCdjnPdhS5Zf5UMfrkB24xu0KC+TqcOxg+eG+6w==}
     engines: {node: '>=22.12.0'}
     hasBin: true
 
@@ -4012,12 +4012,12 @@ packages:
   nice-try@1.0.5:
     resolution: {integrity: sha512-1nh45deeb5olNY7eX82BkPO7SSxR5SSYJiPTrTdFUVYwAl8CKMA5N9PjTYkHiRjisVcxcQ1HXdLhx2qxxJzLNQ==}
 
-  node-abi@3.71.0:
-    resolution: {integrity: sha512-SZ40vRiy/+wRTf21hxkkEjPJZpARzUMVcJoQse2EF8qkUWbbO2z7vd5oA/H6bVH6SZQ5STGcu0KRDS7biNRfxw==}
+  node-abi@3.106.0:
+    resolution: {integrity: sha512-+CZnaXAsONVtIsB75KZUvNNFnhyUsG8lpAO2Xq5zfLWFjEHNWSQNq6N+aBsqTX32gvCNCtCIrSZL9uNiU1rfJQ==}
     engines: {node: '>=10'}
 
-  node-abi@4.12.0:
-    resolution: {integrity: sha512-bPSN9a/qIEiURzVVO/I7P/8oPeYTSl+vnvVZBXM/8XerKOgA3dMAIUjl+a+lz9VwTowwSKS3EMsgz/vWDXOkuQ==}
+  node-abi@4.45.0:
+    resolution: {integrity: sha512-kg6gYHoM3asqVgzjneZMQkNaTAfOqa6RY1GoRbyjRAa1isp7bonxDff3J7doGWy+zU48GqqvUT/h0YG+9QsKbw==}
     engines: {node: '>=22.12.0'}
 
   node-api-version@0.2.1:
@@ -6468,7 +6468,7 @@ snapshots:
       detect-libc: 2.0.3
       fs-extra: 10.1.0
       got: 11.8.6
-      node-abi: 3.71.0
+      node-abi: 3.106.0
       node-api-version: 0.2.1
       ora: 5.4.1
       read-binary-file-arch: 1.0.6(supports-color@8.1.1)
@@ -6479,11 +6479,11 @@ snapshots:
       - bluebird
       - supports-color
 
-  '@electron/rebuild@4.0.4(supports-color@8.1.1)':
+  '@electron/rebuild@4.2.1(supports-color@8.1.1)':
     dependencies:
       '@malept/cross-spawn-promise': 2.0.0
-      debug: 4.4.1(supports-color@8.1.1)
-      node-abi: 4.12.0
+      debug: 4.4.3(supports-color@8.1.1)
+      node-abi: 4.45.0
       node-api-version: 0.2.1
       node-gyp: 12.4.0
       read-binary-file-arch: 1.0.6(supports-color@8.1.1)
@@ -9960,11 +9960,11 @@ snapshots:
 
   nice-try@1.0.5: {}
 
-  node-abi@3.71.0:
+  node-abi@3.106.0:
     dependencies:
       semver: 7.7.2
 
-  node-abi@4.12.0:
+  node-abi@4.45.0:
     dependencies:
       semver: 7.7.2
 
@@ -10375,7 +10375,7 @@ snapshots:
       minimist: 1.2.8
       mkdirp-classic: 0.5.3
       napi-build-utils: 1.0.2
-      node-abi: 3.71.0
+      node-abi: 3.106.0
       pump: 3.0.2
       rc: 1.2.8
       simple-get: 4.0.1
