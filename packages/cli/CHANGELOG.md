@@ -1,5 +1,13 @@
 # deemix-cli
 
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies [9b873d2]
+  - deezer-sdk@1.10.3
+  - deemix@3.14.2
+
 ## 0.2.1
 
 ### Patch Changes
