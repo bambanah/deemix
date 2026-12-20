@@ -1264,10 +1264,14 @@ function canDownload(bitrate: number) {
 				<p class="secondary-text">
 					{{ t("settings.other.executeCommand.description") }}
 				</p>
+				<p class="secondary-text">
+					{{ t("settings.other.executeCommand.configOnly") }}
+				</p>
 				<input
 					v-model="settings.executeCommand"
 					type="text"
 					class="font-mono text-base"
+					readonly
 				/>
 			</div>
 		</BaseAccordion>
