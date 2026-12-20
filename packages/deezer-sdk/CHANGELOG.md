@@ -1,5 +1,11 @@
 # deezer-sdk
 
+## 1.10.3
+
+### Patch Changes
+
+- 9b873d2: Fall back to the main account when `changeAccount` gets an index that doesn't match a family account.
+
 ## 1.10.2
 
 ### Patch Changes
