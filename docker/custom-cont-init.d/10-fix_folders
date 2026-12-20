@@ -1,6 +1,12 @@
 #!/usr/bin/with-contenv bash
 # shellcheck disable=SC1008
 
+MUSIC_DIR_FROM_ENV="$DEEMIX_MUSIC_DIR"
+if [ -z "$MUSIC_DIR_FROM_ENV" ]; then
+	DEEMIX_MUSIC_DIR=/downloads/
+	printf '%s' "$DEEMIX_MUSIC_DIR" >/run/s6/container_environment/DEEMIX_MUSIC_DIR
+fi
+
 printf '[cont-init.d] Creating folders if missing\n'
 
 mkdir -p "$DEEMIX_MUSIC_DIR"
@@ -22,12 +28,11 @@ else
 	chown -R "$PUID":"$PGID" "$DEEMIX_DATA_DIR"
 fi
 
-# Reset the download location only when it is missing or does not exist in the container.
 CONFIG_FILE="${DEEMIX_DATA_DIR%/}/config.json"
 if [ -f "$CONFIG_FILE" ]; then
 	current=$(jq -r '.downloadLocation // ""' "$CONFIG_FILE")
-	if [ -z "$current" ] || [ ! -d "$current" ]; then
-		printf '[cont-init.d] Download location "%s" not found, resetting to %s\n' "$current" "$DEEMIX_MUSIC_DIR"
+	if [ -n "$MUSIC_DIR_FROM_ENV" ] || [ ! -d "$current" ]; then
+		printf '[cont-init.d] Setting download location to %s\n' "$DEEMIX_MUSIC_DIR"
 		jq --arg dir "$DEEMIX_MUSIC_DIR" '.downloadLocation = $dir' "$CONFIG_FILE" >"/tmp/config.$$.json" && mv "/tmp/config.$$.json" "$CONFIG_FILE"
 		chown "$PUID":"$PGID" "$CONFIG_FILE"
 	fi

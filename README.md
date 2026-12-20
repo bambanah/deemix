@@ -56,7 +56,7 @@ You'll probably want to at least map the download and config folders, as well as
 | `-p 6595:6595`                          | Port mapped to the host                                   |              |
 | `-e DEEMIX_SERVER_PORT=6595`            | Port to expose the server on                              | `6595`       |
 | `-e DEEMIX_DATA_DIR=/config`            | Path to the config folder                                 | `/config`    |
-| `-e DEEMIX_MUSIC_DIR=/downloads`        | Path to the music folder                                  | `/downloads` |
+| `-e DEEMIX_MUSIC_DIR=/downloads`        | Music folder path, overrides the GUI setting when set     | `/downloads` |
 | `-e DEEMIX_HOST=0.0.0.0`                | Host to bind the server to                                | `0.0.0.0`    |
 | `-e DEEMIX_SINGLE_USER=true`            | Enables single user mode                                  | `true`       |
 | `-e PUID=1000`                          | User ID to use for downloaded files                       | `1000`       |

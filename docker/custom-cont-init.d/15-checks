@@ -3,7 +3,7 @@
 
 printf '[cont-init.d] Testing Access\n'
 
-if [ -w "/downloads" ]; then
+if [ -w "$(cat /run/s6/container_environment/DEEMIX_MUSIC_DIR)" ]; then
 	printf '%-50s %2s %-5s \n' "[cont-init.d] Download Folder Write Access" ":" "Success"
 else
 	printf '%-50s %2s %-5s \n' "[cont-init.d] Download Folder Write Access" ":" "Failure"
