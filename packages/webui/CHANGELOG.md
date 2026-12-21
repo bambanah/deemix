@@ -1,5 +1,11 @@
 # deemix-webui
 
+## 5.0.2
+
+### Patch Changes
+
+- 5ade150: Fix 403s behind reverse proxies such as Caddy; allow your proxy's address with `DEEMIX_ALLOWED_HOSTS`.
+
 ## 5.0.1
 
 ### Patch Changes
