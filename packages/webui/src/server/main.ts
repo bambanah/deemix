@@ -8,6 +8,7 @@ import session from "express-session";
 import memorystore from "memorystore";
 import morgan from "morgan";
 import { dirname, join } from "path";
+import type { IncomingMessage } from "http";
 import { fileURLToPath } from "url";
 import ViteExpress from "vite-express";
 import { WebSocket, WebSocketServer } from "ws";
@@ -17,6 +18,8 @@ import { normalizePort } from "./helpers/port.js";
 import {
 	isLoopbackBindAddress,
 	isTrustedRequest,
+	parseAllowedHosts,
+	type TrustPolicy,
 } from "./helpers/request-origin.js";
 import { getErrorCb, getListeningCb } from "./helpers/server-callbacks.js";
 import { registerApis } from "./routes/api/register.js";
@@ -31,12 +34,18 @@ const argv = yargs(hideBin(process.argv)).options({
 	port: { type: "string", default: "6595" },
 	host: { type: "string", default: "127.0.0.1" },
 	locationbase: { type: "string", default: "/" },
+	"allowed-hosts": { type: "string", default: "" },
 	singleuser: { type: "boolean", default: false },
 }).argv as Arguments;
 
 const serverPort = process.env.DEEMIX_SERVER_PORT ?? argv.port;
 const deemixHost = process.env.DEEMIX_HOST ?? argv.host;
-const loopbackOnly = isLoopbackBindAddress(deemixHost);
+const trustPolicy: TrustPolicy = {
+	loopbackOnly: isLoopbackBindAddress(deemixHost),
+	allowedHosts: parseAllowedHosts(
+		process.env.DEEMIX_ALLOWED_HOSTS ?? argv["allowed-hosts"]
+	),
+};
 const isSingleUser =
 	process.env.DEEMIX_SINGLE_USER === undefined
 		? !!argv.singleuser
@@ -64,8 +73,16 @@ const listener: Listener = {
 const deemixApp = new DeemixApp(listener);
 
 /* === Middlewares === */
+const checkTrusted = (req: IncomingMessage) => {
+	if (isTrustedRequest(req, trustPolicy)) return true;
+	logger.warn(
+		`Rejected ${req.method} ${req.url} (Host: ${req.headers.host}, Origin: ${req.headers.origin}, X-Forwarded-Host: ${req.headers["x-forwarded-host"]}). If deemix is behind a reverse proxy, add its hostname to DEEMIX_ALLOWED_HOSTS.`
+	);
+	return false;
+};
+
 app.use((req, res, next) => {
-	if (isTrustedRequest(req, loopbackOnly)) return next();
+	if (checkTrusted(req)) return next();
 	res.status(403).send();
 });
 app.use(express.json());
@@ -104,7 +121,7 @@ const server = app.listen({
 });
 const wss = new WebSocketServer({
 	server,
-	verifyClient: ({ req }) => isTrustedRequest(req, loopbackOnly),
+	verifyClient: ({ req }) => checkTrusted(req),
 });
 
 if (process.env.NODE_ENV === "production") {

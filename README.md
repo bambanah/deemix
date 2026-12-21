@@ -104,6 +104,14 @@ nix build github:bambanah/deemix#webui    # build only, result in ./result
 
 A dev shell with the pinned node + pnpm is available via `nix develop`.
 
+### Running behind a reverse proxy
+
+To open deemix at your own web address through a reverse proxy like Caddy or nginx, tell deemix that address before starting it by setting the `DEEMIX_ALLOWED_HOSTS` environment variable, for example `DEEMIX_ALLOWED_HOSTS=music.example.com`. Otherwise deemix will refuse requests from the proxy. To use more than one address, separate them with commas. Docker users can skip this step.
+
+If you use nginx, also add `proxy_set_header X-Forwarded-Host $host;` to its config for deemix.
+
+If the page shows a blank screen or a "403" error, check the deemix log for a line starting with "Rejected". It shows the address deemix received, which you can add to `DEEMIX_ALLOWED_HOSTS`.
+
 ## Feature requests
 
 Before asking for a feature make sure there isn't already an [open issue](https://github.com/bambanah/deemix/issues).

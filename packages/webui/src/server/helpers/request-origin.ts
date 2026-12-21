@@ -30,23 +30,43 @@ const CROSS_SITE_FETCH = new Set(["cross-site", "same-site"]);
 const isApiPath = (url: string | undefined) =>
 	!!url && /\/api\//.test(url.split("?")[0]);
 
+export function parseAllowedHosts(value: string | undefined) {
+	const hostnames = (value ?? "")
+		.split(",")
+		.map((entry) => entry.trim())
+		.filter(Boolean)
+		.map(hostnameOf)
+		.filter((hostname): hostname is string => hostname !== null);
+	return new Set(hostnames);
+}
+
+export interface TrustPolicy {
+	loopbackOnly: boolean;
+	allowedHosts: Set<string>;
+}
+
 export function isTrustedRequest(
 	{ headers, url }: { headers: IncomingHttpHeaders; url?: string },
-	loopbackOnly: boolean
+	{ loopbackOnly, allowedHosts }: TrustPolicy
 ): boolean {
 	const host = headers.host;
 	if (!host) return false;
 
 	if (loopbackOnly) {
 		const hostname = hostnameOf(host);
-		if (!hostname || !isLoopbackHostname(hostname)) return false;
+		if (
+			!hostname ||
+			!(isLoopbackHostname(hostname) || allowedHosts.has(hostname))
+		)
+			return false;
 	}
 
+	const fetchSite = firstHeaderValue(headers["sec-fetch-site"]);
+	const isCrossSite = !!fetchSite && CROSS_SITE_FETCH.has(fetchSite);
+
 	const origin = headers.origin;
-	if (origin === undefined) {
-		const fetchSite = firstHeaderValue(headers["sec-fetch-site"]);
-		return !(isApiPath(url) && fetchSite && CROSS_SITE_FETCH.has(fetchSite));
-	}
+	if (origin === undefined) return !(isApiPath(url) && isCrossSite);
+	if (isCrossSite) return false;
 
 	let originUrl: URL;
 	try {
@@ -54,10 +74,6 @@ export function isTrustedRequest(
 	} catch {
 		return false;
 	}
-
-	const forwardedProto = firstHeaderValue(headers["x-forwarded-proto"]);
-	if (forwardedProto && originUrl.protocol !== `${forwardedProto}:`)
-		return false;
 
 	return (
 		originUrl.host === host ||
