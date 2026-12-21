@@ -159,6 +159,7 @@ export interface Arguments {
 	host: string;
 	locationbase: string;
 	singleuser: boolean;
+	"allowed-hosts": string;
 
 	[x: string]: unknown;
 	$0: string;

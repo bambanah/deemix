@@ -1,10 +1,19 @@
-import { isLoopbackBindAddress, isTrustedRequest } from "./request-origin.js";
+import {
+	isLoopbackBindAddress,
+	isTrustedRequest,
+	parseAllowedHosts,
+} from "./request-origin.js";
 
 const check = (
 	headers: Record<string, string>,
 	loopbackOnly: boolean,
-	url = "/api/connect"
-) => isTrustedRequest({ headers, url }, loopbackOnly);
+	url = "/api/connect",
+	allowedHosts = ""
+) =>
+	isTrustedRequest(
+		{ headers, url },
+		{ loopbackOnly, allowedHosts: parseAllowedHosts(allowedHosts) }
+	);
 
 describe("isLoopbackBindAddress", () => {
 	test("recognises loopback spellings", () => {
@@ -92,17 +101,42 @@ describe("isTrustedRequest", () => {
 		).toBe(true);
 	});
 
-	test("rejects an Origin whose scheme differs from the forwarded scheme", () => {
+	test("allows proxies that keep the Host header only when it is allowed", () => {
+		const headers = {
+			host: "deemix.example.com",
+			origin: "https://deemix.example.com",
+			"x-forwarded-host": "deemix.example.com",
+			"x-forwarded-proto": "https",
+		};
+		expect(check(headers, true)).toBe(false);
+		expect(
+			check(headers, true, "/api/connect", "other.example, Deemix.Example.com")
+		).toBe(true);
+	});
+
+	test("rejects an HTTP page calling the HTTPS site on the same host", () => {
 		expect(
 			check(
 				{
-					host: "localhost:6595",
+					host: "deemix.example.com",
 					origin: "http://deemix.example.com",
-					"x-forwarded-host": "deemix.example.com",
-					"x-forwarded-proto": "https",
+					"sec-fetch-site": "cross-site",
 				},
 				false
 			)
 		).toBe(false);
+	});
+
+	test("allows proxy chains that forward a different scheme", () => {
+		expect(
+			check(
+				{
+					host: "deemix.example.com",
+					origin: "https://deemix.example.com",
+					"x-forwarded-proto": "http",
+				},
+				false
+			)
+		).toBe(true);
 	});
 });
