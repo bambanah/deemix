@@ -420,7 +420,7 @@ const fr = {
 				title: "Commande à exécuter après le téléchargement",
 				description: "Laisser vide pour qu'aucune action n'ait lieu",
 				configOnly:
- 					"Pour des raisons de sécurité, cette option ne peut être modifiée qu'en éditant le fichier config.json situé dans le dossier de configuration de Deemix.", 
+					"Pour des raisons de sécurité, cette option ne peut être modifiée qu'en éditant le fichier config.json situé dans le dossier de configuration de Deemix.",
 			},
 		},
 		spotify: {
