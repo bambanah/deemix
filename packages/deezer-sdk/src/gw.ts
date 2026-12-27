@@ -1,5 +1,6 @@
 import got from "got";
 import {
+	MAX_CONNECTION_RETRIES,
 	map_artist_album,
 	map_user_track,
 	map_user_artist,
@@ -87,7 +88,12 @@ export class GW {
 		this.api_token = null;
 	}
 
-	async api_call(method: string, args?: any, params?: any): Promise<any> {
+	async api_call(
+		method: string,
+		args?: any,
+		params?: any,
+		retries = MAX_CONNECTION_RETRIES
+	): Promise<any> {
 		if (args === undefined) args = {};
 		if (params === undefined) params = {};
 		if (!this.api_token && method !== "deezer.getUserData")
@@ -115,6 +121,7 @@ export class GW {
 		} catch (e) {
 			console.error("[ERROR] deezer.gw", method, args, e.name, e.message);
 			if (
+				retries > 0 &&
 				[
 					"ECONNABORTED",
 					"ECONNREFUSED",
@@ -124,7 +131,7 @@ export class GW {
 				].includes(e.code)
 			) {
 				await new Promise((resolve) => setTimeout(resolve, 2000)); // sleep(2000ms)
-				return this.api_call(method, args, params);
+				return this.api_call(method, args, params, retries - 1);
 			}
 			throw new GWAPIError(`${method} ${args}:: ${e.name}: ${e.message}`);
 		}

@@ -12,6 +12,7 @@ import {
 	WrongParameterException,
 } from "./errors.js";
 import { SearchOrder, type APIAlbum, type APIOptions } from "./index.js";
+import { MAX_CONNECTION_RETRIES } from "./utils.js";
 import { trackSchema, type DeezerTrack } from "./schema/track-schema.js";
 
 type APIArgs = Record<string | number, string | number>;
@@ -27,13 +28,27 @@ export class API {
 		this.access_token = null;
 	}
 
-	async call(endpoint: string, args: APIArgs = {}): Promise<unknown> {
+	async call(
+		endpoint: string,
+		args: APIArgs = {},
+		retries = MAX_CONNECTION_RETRIES
+	): Promise<unknown> {
 		if (this.access_token) args["access_token"] = this.access_token;
 
 		let response;
 		try {
 			response = await got
 				.get("https://api.deezer.com/" + endpoint, {
+					retry: {
+						// Got's defaults, without the errors that are retried below
+						errorCodes: [
+							"EADDRINUSE",
+							"EPIPE",
+							"ENOTFOUND",
+							"ENETUNREACH",
+							"EAI_AGAIN",
+						],
+					},
 					searchParams: args,
 					cookieJar: this.cookieJar,
 					headers: this.httpHeaders,
@@ -45,6 +60,7 @@ export class API {
 		} catch (e) {
 			console.error("[ERROR] deezer.api", endpoint, args, e.name, e.message);
 			if (
+				retries > 0 &&
 				[
 					"ECONNABORTED",
 					"ECONNREFUSED",
@@ -54,7 +70,7 @@ export class API {
 				].includes(e.code)
 			) {
 				await new Promise((resolve) => setTimeout(resolve, 2000)); // sleep(2000ms)
-				return this.call(endpoint, args);
+				return this.call(endpoint, args, retries - 1);
 			}
 			throw new APIError(`${endpoint} ${args}:: ${e.name}: ${e.message}`);
 		}
