@@ -58,6 +58,8 @@ const handler: ApiHandler["handler"] = async (req, res) => {
 		update,
 		autologin: !dz.loggedIn,
 		currentUser: dz.currentUser,
+		childs: dz.childs,
+		currentChild: dz.selectedAccount,
 		deezerAvailable: await deemix.isDeezerAvailable(),
 		spotifyEnabled: deemix.plugins.spotify.enabled,
 		settingsData: deemix.getSettings(),

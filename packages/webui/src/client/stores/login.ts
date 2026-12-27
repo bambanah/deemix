@@ -1,17 +1,22 @@
 import { fetchData } from "@/utils/api-utils.js";
 import { defineStore } from "pinia";
 
+interface User {
+	id: string | null;
+	name: string;
+	picture: string;
+	country?: string;
+	can_stream_lossless?: boolean;
+	can_stream_hq?: boolean;
+}
+
 interface LoginState {
 	arl: string;
 	status: number | null;
-	user: {
-		id: string | null;
-		name: string;
-		picture: string;
-		country?: string;
-		can_stream_lossless?: boolean;
-		can_stream_hq?: boolean;
-	};
+	user: User;
+	/** The accounts of a family plan, or just the user's own */
+	accounts: User[];
+	accountNum: number;
 	spotifyUser: {
 		id: string | null;
 		name: string | null;
@@ -30,6 +35,8 @@ export const useLoginStore = defineStore("login", {
 			name: "",
 			picture: "",
 		},
+		accounts: [],
+		accountNum: Number(localStorage.getItem("accountNum")) || 0,
 		spotifyUser: {
 			id: localStorage.getItem("spotifyUser"),
 			name: null,
@@ -47,14 +54,25 @@ export const useLoginStore = defineStore("login", {
 			!!state.spotifyUser.id && state.spotifyStatus === "enabled",
 	},
 	actions: {
-		login({ status, user, arl }: Pick<LoginState, "status" | "user" | "arl">) {
-			this.user = user;
+		login({
+			status,
+			user,
+			arl,
+			childs,
+			currentChild,
+		}: Pick<LoginState, "status" | "user" | "arl"> & {
+			childs: User[];
+			currentChild: number;
+		}) {
 			this.status = status;
+			this.accounts = childs;
+			this.setAccount(user, currentChild);
 
 			this.setARL(arl);
 		},
 		logout() {
 			localStorage.removeItem("arl");
+			localStorage.removeItem("accountNum");
 
 			this.$reset();
 		},
@@ -69,8 +87,10 @@ export const useLoginStore = defineStore("login", {
 			this.arl = "";
 			localStorage.removeItem("arl");
 		},
-		setUser(user: LoginState["user"]) {
+		setAccount(user: User, accountNum: number | string) {
 			this.user = user;
+			this.accountNum = Number(accountNum) || 0;
+			localStorage.setItem("accountNum", this.accountNum.toString());
 		},
 		setClientMode(clientMode: LoginState["clientMode"]) {
 			this.clientMode = clientMode;

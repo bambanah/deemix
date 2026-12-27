@@ -20,8 +20,6 @@ const appInfoStore = useAppInfoStore(pinia);
 const { t, locale, availableLocales } = useI18n();
 
 const loginInput = ref<HTMLInputElement | null>(null);
-const username = ref<HTMLElement | null>(null);
-const userpicture = ref<HTMLImageElement | null>(null);
 
 const initialSettings = {
 	tags: {},
@@ -51,14 +49,11 @@ const lastCredentials = ref({
 });
 const lastUser = ref("");
 const spotifyUser = ref(localStorage.getItem("spotifyUser") || "");
-const storedAccountNum = localStorage.getItem("accountNum");
-const accountNum = ref(
-	isNaN(parseInt(storedAccountNum)) ? parseInt(storedAccountNum) : 0
-);
-const accounts = ref([]);
 
 const arl = computed(() => loginStore.arl);
 const user = computed(() => loginStore.user);
+const accounts = computed(() => loginStore.accounts);
+const accountNum = computed(() => loginStore.accountNum);
 const isLoggedIn = computed(() => loginStore.isLoggedIn);
 const clientMode = computed(() => loginStore.clientMode);
 const pictureHref = computed(() => {
@@ -85,8 +80,6 @@ onMounted(async () => {
 	}
 
 	socket.on("updateSettings", updateSettings);
-	// socket.on('accountChanged', accountChanged)
-	socket.on("familyAccounts", initAccounts);
 
 	if (clientMode.value) {
 		window.api.receive("downloadFolderSelected", downloadFolderSelected);
@@ -96,8 +89,6 @@ onMounted(async () => {
 
 onUnmounted(() => {
 	socket.off("updateSettings");
-	// socket.off('accountChanged')
-	socket.off("familyAccounts");
 });
 
 function onTemplateVariableClick(templateName) {
@@ -173,11 +164,10 @@ async function login(arl: string, force = false) {
 	const data = await postToServer("loginArl", {
 		arl,
 		force,
-		child: accountNum.value,
+		// Another login has other accounts
+		child: arl === loginStore.arl ? accountNum.value : 0,
 	});
-	const { status, user, childs, currentChild } = data;
-	accounts.value = childs;
-	accountNum.value = currentChild;
+	const { status } = data;
 	switch (status) {
 		case 1:
 		case 3:
@@ -188,7 +178,8 @@ async function login(arl: string, force = false) {
 		case 2:
 			// Already logged in
 			toast(t("toasts.alreadyLogged"), "done", true, "login-toast");
-			loginStore.setUser(user);
+			// The server keeps using the ARL it is logged in with
+			loginStore.login({ ...data, arl: loginStore.arl });
 			break;
 		case 0:
 			// Login failed
@@ -215,24 +206,15 @@ function loginButton() {
 	}
 }
 
-async function changeAccount() {
+async function changeAccount(event: Event) {
+	const { value } = event.target as HTMLSelectElement;
 	const [user, newAccountNum] = await fetchData(
 		"changeAccount",
-		{ child: accountNum.value },
+		{ child: value },
 		"POST"
 	);
 
-	accountChanged(user, newAccountNum);
-}
-function accountChanged(user, newAccountNum) {
-	username.value.innerText = user.name;
-	userpicture.value.src = `https://e-cdns-images.dzcdn.net/images/user/${user.picture}/125x125-000000-80-0-0.jpg`;
-	accountNum.value = newAccountNum;
-	localStorage.setItem("accountNum", newAccountNum);
-}
-
-function initAccounts(initAccounts: any[]) {
-	accounts.value = initAccounts;
+	loginStore.setAccount(user, newAccountNum);
 }
 
 async function logout() {
@@ -293,7 +275,6 @@ function canDownload(bitrate: number) {
 			<div v-if="isLoggedIn" id="logged_in_info" ref="loggedInInfo">
 				<img
 					id="settings_picture"
-					ref="userpicture"
 					:src="pictureHref"
 					alt="Profile Picture"
 					class="h-32 w-32 rounded-full"
@@ -301,7 +282,7 @@ function canDownload(bitrate: number) {
 				<div class="user_info">
 					<i18n-t keypath="settings.login.loggedIn" tag="p">
 						<template #username>
-							<strong id="settings_username" ref="username">{{
+							<strong id="settings_username">{{
 								user.name || "not logged"
 							}}</strong>
 						</template>
@@ -315,14 +296,10 @@ function canDownload(bitrate: number) {
 				<select
 					v-if="accounts.length > 1"
 					id="family_account"
-					v-model="accountNum"
+					:value="accountNum"
 					@change="changeAccount"
 				>
-					<option
-						v-for="(account, i) in accounts"
-						:key="account"
-						:value="i.toString()"
-					>
+					<option v-for="(account, i) in accounts" :key="account.id" :value="i">
 						{{ account.name }}
 					</option>
 				</select>
