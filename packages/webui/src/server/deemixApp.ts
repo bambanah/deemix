@@ -277,7 +277,7 @@ export class DeemixApp {
 	}
 
 	async startQueue(dz: Deezer) {
-		if (this.currentJob !== null) this.nextDz = dz;
+		this.nextDz = this.currentJob !== null ? dz : null;
 
 		do {
 			if (this.currentJob !== null || this.queueOrder.length === 0) {

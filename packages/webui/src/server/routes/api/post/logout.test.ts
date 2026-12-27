@@ -19,8 +19,15 @@ afterEach(() => {
 
 describe("logout", () => {
 	test("only logs out this session", async () => {
+		const agent = request.agent(app);
+		await agent.get("/api/connect");
+		const [id] = Object.keys(sessionDZ);
+		const own = (sessionDZ[id] = loggedInDeezer());
 		const other = (sessionDZ.other = loggedInDeezer());
-		await request(app).post("/api/logout").expect(200);
+
+		await agent.post("/api/logout").expect(200);
+		expect(own.loggedIn).toBe(false);
+		expect(sessionDZ[id].loggedIn).toBe(false);
 		expect(sessionDZ.other).toBe(other);
 		expect(other.loggedIn).toBe(true);
 	});
@@ -82,6 +89,17 @@ describe("queue after logging out", () => {
 		finishDownload();
 		await resumed;
 		expect(usedAccounts[1]).toBe(second);
+	});
+
+	test("doesn't continue on an account from an earlier run", async () => {
+		const earlier = loggedInDeezer();
+		deemixApp.nextDz = earlier;
+		const first = loggedInDeezer();
+		const running = deemixApp.startQueue(first);
+		first.loggedIn = false;
+		finishDownload();
+		await running;
+		expect(usedAccounts).toEqual([first]);
 	});
 
 	test("continues on an account that logged in meanwhile", async () => {
