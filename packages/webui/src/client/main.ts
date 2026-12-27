@@ -180,7 +180,7 @@ function loggedIn(data: {
 			// Already logged in
 			toast(i18n.global.t("toasts.alreadyLogged"), "done", true, "login-toast");
 
-			loginStore.login(data);
+			loginStore.login({ ...data, arl: loginStore.arl });
 			break;
 		case 0:
 			// Login failed
