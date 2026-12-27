@@ -210,7 +210,7 @@ async function login(arl: string, force = false) {
 				"login-toast"
 			);
 			// A rejected replacement says nothing about the ARL in use
-			if (arl === loginStore.arl) loginStore.removeARL();
+			if ((data.arl ?? arl) === loginStore.arl) loginStore.removeARL();
 			break;
 		case -1:
 			toast(

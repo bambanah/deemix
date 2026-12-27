@@ -87,6 +87,16 @@ const handler: RequestHandler<any, any, RawLoginArlBody, any> = async (
 		return;
 	}
 
+	const latest = sessionDZ[req.session.id];
+	if (latest !== current) {
+		// Logged out, or in with another ARL, while waiting for Deezer
+		sendResult(
+			latest.loggedIn ? LoginStatus.ALREADY_LOGGED : LoginStatus.FAILED,
+			latest
+		);
+		return;
+	}
+
 	if (loggedIn) {
 		current.loggedIn = false;
 		sessionDZ[req.session.id] = dz;
@@ -96,8 +106,13 @@ const handler: RequestHandler<any, any, RawLoginArlBody, any> = async (
 		return;
 	}
 
-	if ((await deemix.isDeezerAvailable()) === "no") {
-		sendResult(LoginStatus.NOT_AVAILABLE, current);
+	const available = await deemix.isDeezerAvailable();
+	if (available !== "yes") {
+		sendResult(
+			LoginStatus.NOT_AVAILABLE,
+			current,
+			available === "no-network" ? "notReachable" : undefined
+		);
 		return;
 	}
 

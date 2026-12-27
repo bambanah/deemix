@@ -85,3 +85,24 @@ test.each([REJECTED, OFFLINE])(
 		expect(getLoginCredentials().arl).toBe(GOOD);
 	}
 );
+
+test("doesn't undo a logout that happens while logging in", async () => {
+	const agent = request.agent(app);
+	await agent.get("/api/connect");
+	let finishLogin!: () => void;
+	vi.mocked(Deezer.prototype.loginViaArl).mockImplementation(async function (
+		this: Deezer
+	) {
+		await new Promise<void>((resolve) => (finishLogin = resolve));
+		return (this.loggedIn = true);
+	});
+
+	const pending = login(agent, GOOD).then(({ body }) => body);
+	await vi.waitFor(() => expect(finishLogin).toBeDefined());
+	await agent.post("/api/logout");
+	finishLogin();
+
+	expect((await pending).status).toBe(0);
+	expect(getLoginCredentials().arl).toBeNull();
+	expect(deemixApp.startQueue).not.toHaveBeenCalled();
+});
