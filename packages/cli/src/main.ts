@@ -5,7 +5,7 @@ import path, { sep } from "path";
 import packageJson from "../package.json" with { type: "json" };
 import { parseBitrate } from "./bitrate";
 import { downloadLinks } from "./download";
-import { deezerLogin } from "./login";
+import { browserLogin, deezerLogin } from "./login";
 
 const { getConfigFolder } = utils;
 
@@ -15,7 +15,7 @@ program
 	.name("deemix")
 	.description("A CLI wrapper for deemix")
 	.version(packageJson.version)
-	.argument("<url>", "The URL of the track or playlist")
+	.argument("[url]", "The URL of the track or playlist")
 	.option("-p, --path <path>", "Downloads in the given folder")
 	.option(
 		"-b, --bitrate <type>",
@@ -25,9 +25,16 @@ program
 		"--portable",
 		"Creates the config folder in the same directory where the script is launched"
 	)
+	.option(
+		"--login",
+		"Logs in through your browser first (Chrome, Edge, Brave or Chromium)"
+	)
 	.parse();
 
-const { portable } = program.opts();
+const { portable, login } = program.opts();
+
+if (program.args.length === 0 && !login)
+	program.error("error: missing required argument 'url'");
 
 export let configFolder: string;
 
@@ -50,7 +57,7 @@ if (bitrate) parseBitrate(settings, bitrate);
 
 const loginAndDownload = async () => {
 	const dz = new Deezer();
-	const loggedIn = await deezerLogin(dz, configFolder);
+	const loggedIn = await (login ? browserLogin : deezerLogin)(dz, configFolder);
 
 	if (loggedIn) {
 		const urls = program.args;
