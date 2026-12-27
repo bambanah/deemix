@@ -56,6 +56,7 @@ const accountNum = ref(
 	isNaN(parseInt(storedAccountNum)) ? parseInt(storedAccountNum) : 0
 );
 const accounts = ref([]);
+const isLoggingInWithDeezer = ref(false);
 
 const arl = computed(() => loginStore.arl);
 const user = computed(() => loginStore.user);
@@ -90,7 +91,6 @@ onMounted(async () => {
 
 	if (clientMode.value) {
 		window.api.receive("downloadFolderSelected", downloadFolderSelected);
-		window.api.receive("applogin_arl", loggedInViaDeezer);
 	}
 });
 
@@ -164,8 +164,24 @@ function loadCredentials(credentials) {
 	spotifyFeatures.value = JSON.parse(JSON.stringify(credentials));
 }
 
-function loggedInViaDeezer(arl: string) {
-	loginStore.setARL(arl);
+async function loginWithDeezer() {
+	let newArl: string | null;
+	try {
+		newArl = await window.api.loginWithDeezer(t("settings.login.deezer.hint"));
+	} catch {
+		toast(t("toasts.deezerNotReachable"), "close", true, "login-toast");
+		return;
+	}
+	if (!newArl) return;
+
+	isLoggingInWithDeezer.value = true;
+	try {
+		await login(newArl, true);
+	} catch {
+		toast(t("toasts.loginFailed"), "close", true, "login-toast");
+	} finally {
+		isLoggingInWithDeezer.value = false;
+	}
 }
 
 async function login(arl: string, force = false) {
@@ -328,7 +344,17 @@ function canDownload(bitrate: number) {
 				</select>
 			</div>
 
-			<div class="my-5 space-y-5">
+			<button
+				v-if="clientMode && !user.id"
+				class="btn btn-primary mt-5"
+				style="width: 100%"
+				:disabled="isLoggingInWithDeezer"
+				@click="loginWithDeezer"
+			>
+				{{ t("settings.login.deezer.button") }}
+			</button>
+
+			<div v-if="!clientMode || !user.id" class="my-5 space-y-5">
 				<span>{{ t("settings.login.arl.title") }}</span>
 				<div class="flex items-center">
 					<input

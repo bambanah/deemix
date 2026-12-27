@@ -56,7 +56,10 @@ export const useLoginStore = defineStore("login", {
 		logout() {
 			localStorage.removeItem("arl");
 
+			// Still running in the desktop app after logging out
+			const { clientMode } = this;
 			this.$reset();
+			this.clientMode = clientMode;
 		},
 		setARL(arl: string, saveOnLocalStorage: boolean = true) {
 			this.arl = arl;

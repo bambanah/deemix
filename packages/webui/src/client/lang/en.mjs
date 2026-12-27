@@ -208,6 +208,10 @@ const en = {
 		login: {
 			title: "Login",
 			loggedIn: "You are logged in as {username}",
+			deezer: {
+				button: "Log in with Deezer",
+				hint: "Deezer may run a short security check. Keep this window open until it finishes.",
+			},
 			arl: {
 				title: "Log in with ARL",
 				question: "How do I get my own ARL?",
