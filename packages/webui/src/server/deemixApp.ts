@@ -62,7 +62,7 @@ export class DeemixApp {
 		this.restoreQueueFromDisk();
 	}
 
-	async isDeezerAvailable() {
+	async isDeezerAvailable(): Promise<DeezerAvailable> {
 		if (this.deezerAvailable) return this.deezerAvailable;
 
 		let response: GotResponse<string>;
@@ -76,17 +76,16 @@ export class DeemixApp {
 					rejectUnauthorized: false,
 				},
 				retry: {
-					limit: 5,
+					limit: 2,
 				},
 			});
 		} catch (e) {
 			logger.error(e);
-			this.deezerAvailable = "no-network";
-
-			return this.deezerAvailable;
+			// Not remembered, as the network may come back
+			return "no-network";
 		}
 		const title = (
-			response.body.match(/<title[^>]*>([^<]+)<\/title>/)![1] || ""
+			response.body.match(/<title[^>]*>([^<]+)<\/title>/)?.[1] || ""
 		).trim();
 
 		this.deezerAvailable =

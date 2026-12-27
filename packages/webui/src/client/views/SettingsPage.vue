@@ -175,9 +175,16 @@ async function login(arl: string, force = false) {
 		force,
 		child: accountNum.value,
 	});
+	if (!data) {
+		toast(t("toasts.loginFailed"), "close", true, "login-toast");
+		return;
+	}
 	const { status, user, childs, currentChild } = data;
-	accounts.value = childs;
-	accountNum.value = currentChild;
+	// Not sent when the ARL is malformed
+	if (childs) {
+		accounts.value = childs;
+		accountNum.value = currentChild;
+	}
 	switch (status) {
 		case 1:
 		case 3:
@@ -202,15 +209,26 @@ async function login(arl: string, force = false) {
 				true,
 				"login-toast"
 			);
-			loginStore.removeARL();
+			// A rejected replacement says nothing about the ARL in use
+			if (arl === loginStore.arl) loginStore.removeARL();
 			break;
 		case -1:
-			toast(t("toasts.deezerNotAvailable"), "close", true, "login-toast");
+			toast(
+				t(
+					data.error === "notReachable"
+						? "toasts.deezerNotReachable"
+						: "toasts.deezerNotAvailable"
+				),
+				"close",
+				true,
+				"login-toast"
+			);
 	}
 }
 function loginButton() {
 	const newArl = loginInput.value.value.trim();
-	if (newArl && newArl !== arl.value) {
+	// The saved ARL can be tried again if it hasn't logged in yet
+	if (newArl && (newArl !== arl.value || !user.value.id)) {
 		login(newArl, true);
 	}
 }
@@ -238,7 +256,7 @@ function initAccounts(initAccounts: any[]) {
 async function logout() {
 	const result = await postToServer("logout");
 
-	if (result.logged_out) {
+	if (result?.logged_out) {
 		toast(t("toasts.loggedOut"), "done", true, "login-toast");
 		loginStore.logout();
 	}
