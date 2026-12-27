@@ -80,7 +80,13 @@ async function startApp() {
 			loggedIn(result);
 		}
 	} else {
-		loggedIn({ status: 3, user: connectResponse.currentUser, arl: arl ?? "" });
+		loggedIn({
+			status: 3,
+			user: connectResponse.currentUser,
+			arl: arl ?? "",
+			childs: connectResponse.childs,
+			currentChild: connectResponse.currentChild,
+		});
 	}
 
 	if (connectResponse.checkForUpdates) {
@@ -152,8 +158,14 @@ function setClientModeKeyBindings() {
 	});
 }
 
-function loggedIn(data: { status: number; user: any; arl: string | null }) {
-	const { status, user } = data;
+function loggedIn(data: {
+	status: number;
+	user: any;
+	arl: string | null;
+	childs: any[];
+	currentChild: number;
+}) {
+	const { status } = data;
 	const loginStore = useLoginStore(pinia);
 
 	switch (status) {
@@ -168,7 +180,7 @@ function loggedIn(data: { status: number; user: any; arl: string | null }) {
 			// Already logged in
 			toast(i18n.global.t("toasts.alreadyLogged"), "done", true, "login-toast");
 
-			loginStore.setUser(user);
+			loginStore.login({ ...data, arl: loginStore.arl });
 			break;
 		case 0:
 			// Login failed
