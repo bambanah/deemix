@@ -13,6 +13,15 @@ const readLegacyArl = (configFolder: string) => {
 };
 
 export const deezerLogin = async (dz: Deezer, configFolder: string) => {
+	const envArl = process.env.DEEMIX_ARL?.trim();
+	if (envArl) {
+		// Never saved, and no fallback that could log in to another account
+		if (await dz.loginViaArl(envArl)) return true;
+
+		console.error("Couldn't log in with the ARL from DEEMIX_ARL.");
+		return false;
+	}
+
 	const storedArl = readLoginCredentials(configFolder).arl;
 	const legacyArl = storedArl ? null : readLegacyArl(configFolder);
 	const arl = storedArl ?? legacyArl;
