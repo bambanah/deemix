@@ -87,6 +87,9 @@ const handler: RequestHandler<any, any, RawLoginArlBody, any> = async (
 		return;
 	}
 
+	const available = loggedIn ? "yes" : await deemix.isDeezerAvailable();
+
+	// Nothing below waits, so this stays true until the result is sent
 	const latest = sessionDZ[req.session.id];
 	if (latest !== current) {
 		// Logged out, or in with another ARL, while waiting for Deezer
@@ -106,7 +109,6 @@ const handler: RequestHandler<any, any, RawLoginArlBody, any> = async (
 		return;
 	}
 
-	const available = await deemix.isDeezerAvailable();
 	if (available !== "yes") {
 		sendResult(
 			LoginStatus.NOT_AVAILABLE,

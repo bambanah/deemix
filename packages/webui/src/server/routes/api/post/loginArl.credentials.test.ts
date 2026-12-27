@@ -106,3 +106,21 @@ test("doesn't undo a logout that happens while logging in", async () => {
 	expect(getLoginCredentials().arl).toBeNull();
 	expect(deemixApp.startQueue).not.toHaveBeenCalled();
 });
+
+test("a rejected login doesn't affect one that succeeded meanwhile", async () => {
+	const agent = request.agent(app);
+	await agent.get("/api/connect");
+	saveLoginCredentials({ arl: REJECTED });
+	let finishCheck!: () => void;
+	vi.mocked(deemixApp.isDeezerAvailable).mockImplementation(
+		() => new Promise((resolve) => (finishCheck = () => resolve("yes")))
+	);
+
+	const pending = login(agent, REJECTED).then(({ body }) => body);
+	await vi.waitFor(() => expect(finishCheck).toBeDefined());
+	await login(agent, GOOD);
+	finishCheck();
+
+	expect(await pending).toMatchObject({ status: 2, user: { id: GOOD } });
+	expect(getLoginCredentials().arl).toBe(GOOD);
+});
