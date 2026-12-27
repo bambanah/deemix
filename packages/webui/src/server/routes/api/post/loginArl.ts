@@ -1,6 +1,7 @@
 import { DeemixApp, sessionDZ } from "@/deemixApp.js";
 import { logger } from "@/helpers/logger.js";
 import {
+	getLoginCredentials,
 	resetLoginCredentials,
 	saveLoginCredentials,
 } from "@/helpers/loginStorage.js";
@@ -11,6 +12,8 @@ import type { RequestHandler } from "express";
 export interface RawLoginArlBody {
 	arl: string;
 	child?: number;
+	/** Log in even if this session is already logged in */
+	force?: boolean;
 }
 
 const LoginStatus = {
@@ -35,7 +38,7 @@ const handler: RequestHandler<any, any, RawLoginArlBody, any> = async (
 ) => {
 	if (!sessionDZ[req.session.id]) sessionDZ[req.session.id] = new Deezer();
 	const deemix: DeemixApp = req.app.get("deemix");
-	const dz: Deezer = sessionDZ[req.session.id];
+	const current: Deezer = sessionDZ[req.session.id];
 	const isSingleUser: boolean = req.app.get("isSingleUser");
 
 	if (!req.body || !req.body.arl) {
@@ -57,53 +60,67 @@ const handler: RequestHandler<any, any, RawLoginArlBody, any> = async (
 		return;
 	}
 
-	const loginParams: { arl: string; child?: number } = { arl };
+	const sendResult = (status: number, dz: Deezer, error?: string) =>
+		res.status(200).send({
+			status,
+			error,
+			arl,
+			user: dz.currentUser,
+			childs: dz.childs,
+			currentChild: dz.selectedAccount,
+		});
 
-	// TODO Handle the child === 0 case, don't want to rely on the loginViaArl default param (it may change in the
-	//  future)
-	if (req.body.child) {
-		loginParams.child = req.body.child;
+	if (current.loggedIn && !req.body.force) {
+		sendResult(LoginStatus.ALREADY_LOGGED, current);
+		return;
 	}
 
-	let response;
-
-	if (process.env.NODE_ENV !== "test") {
-		if (!dz.loggedIn) {
-			try {
-				response = await dz.loginViaArl(loginParams.arl, loginParams.child);
-			} catch (e) {
-				logger.error(e);
-				response = false;
-			}
-			response = response ? 1 : 0;
-		} else {
-			response = LoginStatus.ALREADY_LOGGED;
-		}
-	} else {
-		const testDz = new Deezer();
-		response = await testDz.loginViaArl(loginParams.arl, loginParams.child);
+	// Only replaces the current login once it has succeeded
+	const dz = new Deezer();
+	let loggedIn: boolean;
+	try {
+		loggedIn = await dz.loginViaArl(arl, req.body.child);
+	} catch (e) {
+		// Says nothing about the ARL, so keep the saved one
+		logger.error(e);
+		sendResult(LoginStatus.NOT_AVAILABLE, current, "notReachable");
+		return;
 	}
-	if (response === LoginStatus.FAILED) sessionDZ[req.session.id] = new Deezer();
-	if (!(await deemix.isDeezerAvailable())) response = LoginStatus.NOT_AVAILABLE;
-	const returnValue = {
-		status: response,
-		arl,
-		user: dz.currentUser,
-		childs: dz.childs,
-		currentChild: dz.selectedAccount,
-	};
 
-	if (
-		response !== LoginStatus.NOT_AVAILABLE &&
-		response !== LoginStatus.FAILED
-	) {
+	const available = loggedIn ? "yes" : await deemix.isDeezerAvailable();
+
+	// Nothing below waits, so this stays true until the result is sent
+	const latest = sessionDZ[req.session.id];
+	if (latest !== current) {
+		// Logged out, or in with another ARL, while waiting for Deezer
+		sendResult(
+			latest.loggedIn ? LoginStatus.ALREADY_LOGGED : LoginStatus.FAILED,
+			latest
+		);
+		return;
+	}
+
+	if (loggedIn) {
+		current.loggedIn = false;
+		sessionDZ[req.session.id] = dz;
+		if (isSingleUser) saveLoginCredentials({ arl });
 		deemix.startQueue(dz);
-		if (isSingleUser)
-			saveLoginCredentials({
-				arl: returnValue.arl,
-			});
-	} else if (isSingleUser) resetLoginCredentials();
-	res.status(200).send(returnValue);
+		sendResult(LoginStatus.SUCCESS, dz);
+		return;
+	}
+
+	if (available !== "yes") {
+		sendResult(
+			LoginStatus.NOT_AVAILABLE,
+			current,
+			available === "no-network" ? "notReachable" : undefined
+		);
+		return;
+	}
+
+	if (isSingleUser && getLoginCredentials().arl === arl)
+		resetLoginCredentials();
+	sendResult(LoginStatus.FAILED, current);
 };
 
 const apiHandler = { path, handler };

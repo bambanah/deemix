@@ -77,7 +77,14 @@ async function startApp() {
 
 		if (arl) {
 			const result = await login(arl, Number(accountNum));
-			loggedIn(result);
+			if (result) loggedIn(result);
+			else
+				toast(
+					i18n.global.t("toasts.loginFailed"),
+					"close",
+					true,
+					"login-toast"
+				);
 		}
 	} else {
 		loggedIn({ status: 3, user: connectResponse.currentUser, arl: arl ?? "" });
@@ -152,7 +159,12 @@ function setClientModeKeyBindings() {
 	});
 }
 
-function loggedIn(data: { status: number; user: any; arl: string | null }) {
+function loggedIn(data: {
+	status: number;
+	user: any;
+	arl: string | null;
+	error?: string;
+}) {
 	const { status, user } = data;
 	const loginStore = useLoginStore(pinia);
 
@@ -178,7 +190,11 @@ function loggedIn(data: { status: number; user: any; arl: string | null }) {
 			break;
 		case -1:
 			toast(
-				i18n.global.t("toasts.deezerNotAvailable"),
+				i18n.global.t(
+					data.error === "notReachable"
+						? "toasts.deezerNotReachable"
+						: "toasts.deezerNotAvailable"
+				),
 				"close",
 				true,
 				"login-toast"
