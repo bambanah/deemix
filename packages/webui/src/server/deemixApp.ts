@@ -36,6 +36,8 @@ export class DeemixApp {
 	queueOrder: string[];
 	queue: Record<string, any>;
 	currentJob: boolean | Downloader | null;
+	/** Takes over the queue if the account it runs on logs out */
+	nextDz: Deezer | null;
 
 	deezerAvailable?: DeezerAvailable;
 	latestVersion: string | null;
@@ -51,6 +53,7 @@ export class DeemixApp {
 		this.queueOrder = [];
 		this.queue = {};
 		this.currentJob = null;
+		this.nextDz = null;
 
 		this.plugins = {
 			spotify: new SpotifyPlugin(),
@@ -274,6 +277,8 @@ export class DeemixApp {
 	}
 
 	async startQueue(dz: Deezer) {
+		if (this.currentJob !== null) this.nextDz = dz;
+
 		do {
 			if (this.currentJob !== null || this.queueOrder.length === 0) {
 				// Should not start another download
@@ -368,6 +373,12 @@ export class DeemixApp {
 			);
 
 			this.currentJob = null;
+
+			if (!dz.loggedIn) {
+				// Leave the rest of the queue for the next login
+				if (!this.nextDz?.loggedIn) return null;
+				dz = this.nextDz;
+			}
 		} while (this.queueOrder.length);
 	}
 

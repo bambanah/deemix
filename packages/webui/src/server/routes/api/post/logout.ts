@@ -6,9 +6,18 @@ import type { ApiHandler } from "../../../types.js";
 const path: ApiHandler["path"] = "/logout";
 
 const handler: ApiHandler["handler"] = (req, res) => {
-	sessionDZ[req.session.id] = new Deezer();
+	const isSingleUser = req.app.get("isSingleUser");
+	// In single user mode every browser shares the same login
+	const sessions = isSingleUser ? Object.keys(sessionDZ) : [req.session.id];
+
+	for (const id of sessions) {
+		// Stops the queue from continuing on this account
+		if (sessionDZ[id]) sessionDZ[id].loggedIn = false;
+		sessionDZ[id] = new Deezer();
+	}
+
+	if (isSingleUser) resetLoginCredentials();
 	res.send({ logged_out: true });
-	if (req.app.get("isSingleUser")) resetLoginCredentials();
 };
 
 const apiHandler: ApiHandler = { path, handler };
