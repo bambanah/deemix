@@ -81,6 +81,17 @@ function setTabWidth(newWidth?: number) {
 	}
 }
 
+function loadQueue() {
+	fetchData("getQueue")
+		.then((res) => {
+			queue.value = [];
+			queueList.value = {};
+			queueComplete.value = [];
+			initQueue(res);
+		})
+		.catch(console.error);
+}
+
 function initQueue(data) {
 	const {
 		queueOrder: initQueue,
@@ -363,11 +374,9 @@ onMounted(() => {
 	socket.on("removedAllDownloads", removeAllDownloads);
 	socket.on("removedFinishedDownloads", removedFinishedDownloads);
 
-	fetchData("getQueue")
-		.then((res) => {
-			initQueue(res);
-		})
-		.catch(console.error);
+	loadQueue();
+	// Catch up on anything missed while disconnected
+	socket.addEventListener("reconnect", loadQueue);
 
 	// Check if download tab has slim entries
 	if (localStorage.getItem("slimDownloads") === "true") {
@@ -390,6 +399,7 @@ onMounted(() => {
 
 onUnmounted(() => {
 	document.removeEventListener("keyup", checkIfToggleBar);
+	socket.removeEventListener("reconnect", loadQueue);
 });
 </script>
 

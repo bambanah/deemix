@@ -15,7 +15,13 @@ export async function restoreLogin(
 	const { autologin, singleUser } = await fetchData("connect", { child });
 	if (!autologin) return;
 
-	if (singleUser) loginStore.logout();
-	else if (loginStore.arl)
-		await postToServer("loginArl", { arl: loginStore.arl, child });
+	if (singleUser) {
+		loginStore.logout();
+		return;
+	}
+
+	const result = await postToServer("loginArl", { arl: loginStore.arl, child });
+	// Keeps the ARL, as this can also mean that Deezer couldn't be reached
+	if (!result || result.status <= 0)
+		loginStore.setUser({ id: null, name: "", picture: "" });
 }

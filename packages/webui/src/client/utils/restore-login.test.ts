@@ -4,7 +4,7 @@ import { restoreLogin } from "./restore-login.js";
 vi.mock("./api-utils.js");
 
 const store = (user: object = { id: "1" }) =>
-	({ arl: "abc", user, logout: vi.fn() }) as any;
+	({ arl: "abc", user, logout: vi.fn(), setUser: vi.fn() }) as any;
 
 beforeEach(() => {
 	vi.resetAllMocks();
@@ -25,7 +25,10 @@ test("does nothing when the session still exists", async () => {
 
 test("logs in again with the same family account", async () => {
 	vi.mocked(fetchData).mockResolvedValue({ autologin: true });
-	await restoreLogin(store());
+	vi.mocked(postToServer).mockResolvedValue({ status: 1 });
+	const loginStore = store();
+	await restoreLogin(loginStore);
+	expect(loginStore.setUser).not.toHaveBeenCalled();
 	expect(postToServer).toHaveBeenCalledWith("loginArl", {
 		arl: "abc",
 		child: 2,
@@ -38,4 +41,15 @@ test("doesn't undo a logout from another browser in single user mode", async () 
 	await restoreLogin(loginStore);
 	expect(loginStore.logout).toHaveBeenCalled();
 	expect(postToServer).not.toHaveBeenCalled();
+});
+
+test("stops showing the user when logging in again fails", async () => {
+	vi.mocked(fetchData).mockResolvedValue({ autologin: true });
+	vi.mocked(postToServer).mockResolvedValue({ status: 0 });
+	const loginStore = store();
+	await restoreLogin(loginStore);
+	expect(loginStore.setUser).toHaveBeenCalledWith(
+		expect.objectContaining({ id: null })
+	);
+	expect(loginStore.logout).not.toHaveBeenCalled();
 });
