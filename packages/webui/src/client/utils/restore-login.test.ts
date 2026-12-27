@@ -4,7 +4,7 @@ import { restoreLogin } from "./restore-login.js";
 vi.mock("./api-utils.js");
 
 const store = (user: object = { id: "1" }) =>
-	({ arl: "abc", user, logout: vi.fn(), setUser: vi.fn() }) as any;
+	({ arl: "abc", user, logout: vi.fn(), $patch: vi.fn() }) as any;
 
 beforeEach(() => {
 	vi.resetAllMocks();
@@ -28,7 +28,7 @@ test("logs in again with the same family account", async () => {
 	vi.mocked(postToServer).mockResolvedValue({ status: 1 });
 	const loginStore = store();
 	await restoreLogin(loginStore);
-	expect(loginStore.setUser).not.toHaveBeenCalled();
+	expect(loginStore.$patch).not.toHaveBeenCalled();
 	expect(postToServer).toHaveBeenCalledWith("loginArl", {
 		arl: "abc",
 		child: 2,
@@ -48,8 +48,8 @@ test("stops showing the user when logging in again fails", async () => {
 	vi.mocked(postToServer).mockResolvedValue({ status: 0 });
 	const loginStore = store();
 	await restoreLogin(loginStore);
-	expect(loginStore.setUser).toHaveBeenCalledWith(
-		expect.objectContaining({ id: null })
-	);
+	expect(loginStore.$patch).toHaveBeenCalledWith({
+		user: { id: null, name: "", picture: "" },
+	});
 	expect(loginStore.logout).not.toHaveBeenCalled();
 });

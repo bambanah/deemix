@@ -23,5 +23,5 @@ export async function restoreLogin(
 	const result = await postToServer("loginArl", { arl: loginStore.arl, child });
 	// Keeps the ARL, as this can also mean that Deezer couldn't be reached
 	if (!result || result.status <= 0)
-		loginStore.setUser({ id: null, name: "", picture: "" });
+		loginStore.$patch({ user: { id: null, name: "", picture: "" } });
 }
