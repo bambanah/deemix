@@ -1,4 +1,4 @@
-import type { Session } from "electron";
+import type { Session, WebContents } from "electron";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
 	bannerCss,
@@ -6,6 +6,7 @@ import {
 	forgetDeezerLogin,
 	isArlCookie,
 	PRESS_LOGIN_AGAIN,
+	REMEMBER_LOGIN,
 } from "./deezerLoginSession.js";
 
 const LOGIN =
@@ -63,48 +64,53 @@ describe("forgetDeezerLogin", () => {
 describe("finishLoginAfterCheck", () => {
 	function watch() {
 		let listener: ((details: object) => void) | null = null;
-		const retry = vi.fn();
-		const stop = finishLoginAfterCheck(
-			{
+		const run = vi
+			.fn<(world: number, scripts: { code: string }[]) => Promise<void>>()
+			.mockResolvedValue();
+		const stop = finishLoginAfterCheck({
+			id: 1,
+			executeJavaScriptInIsolatedWorld: run,
+			session: {
 				webRequest: {
 					onCompleted: (_filter: object, callback: typeof listener) =>
 						(listener = callback ?? null),
 				},
-			} as unknown as Session,
-			retry
-		);
-		const answer = (url: string, statusCode: number) =>
-			listener?.({ url, statusCode });
-		return { answer, retry, stop };
+			},
+		} as unknown as WebContents);
+		const answer = (url: string, statusCode: number, webContentsId = 1) =>
+			listener?.({ url, statusCode, webContentsId });
+		const scripts = () => run.mock.calls.map(([, [{ code }]]) => code);
+		return { answer, scripts, stop };
 	}
 
 	test("retries once the check has passed", () => {
-		const { answer, retry } = watch();
+		const { answer, scripts } = watch();
 		answer(LOGIN, 428);
-		expect(retry).not.toHaveBeenCalled();
+		expect(scripts()).toEqual([REMEMBER_LOGIN]);
 		answer(VERIFY, 200);
-		expect(retry).toHaveBeenCalledOnce();
+		expect(scripts()).toEqual([REMEMBER_LOGIN, PRESS_LOGIN_AGAIN]);
 	});
 
 	test("never retries more than once", () => {
-		const { answer, retry } = watch();
+		const { answer, scripts } = watch();
 		for (let i = 0; i < 3; i++) {
 			answer(LOGIN, 428);
 			answer(VERIFY, 200);
 		}
-		expect(retry).toHaveBeenCalledOnce();
+		expect(scripts().filter((s) => s === PRESS_LOGIN_AGAIN)).toHaveLength(1);
 	});
 
 	test("doesn't retry unless a held-up login passed the check", () => {
-		const { answer, retry, stop } = watch();
+		const { answer, scripts, stop } = watch();
 		answer(VERIFY, 200);
 		answer(LOGIN, 200);
 		answer(VERIFY, 200);
 		answer(LOGIN, 428);
 		answer(VERIFY, 403);
+		answer(VERIFY, 200, 2);
 		stop();
 		answer(VERIFY, 200);
-		expect(retry).not.toHaveBeenCalled();
+		expect(scripts()).not.toContain(PRESS_LOGIN_AGAIN);
 	});
 });
 
@@ -112,40 +118,77 @@ describe("PRESS_LOGIN_AGAIN", () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
-	function run(password: string) {
-		const overlay = { width: 400 };
-		const button = { disabled: false, click: vi.fn() };
-		const frame = {
-			src: "https://www.deezer.com/pages/akamai.html",
-			getBoundingClientRect: () => overlay,
+	function openPage(href = "https://account.deezer.com/en-us/login/") {
+		const listeners: Record<string, () => void> = {};
+		const button = {
+			disabled: false,
+			click: vi.fn(),
+			getClientRects: () => [1],
 		};
-		const input = { value: password, form: { querySelector: () => button } };
+		const field = {
+			value: "made-up",
+			getClientRects: () => [1],
+			form: { querySelectorAll: () => [button] },
+		};
+		const overlay = {
+			visible: true,
+			src: "https://www.deezer.com/pages/akamai.html",
+			getClientRects: () => (overlay.visible ? [1] : []),
+		};
+		const { origin, pathname } = new URL(href);
+		const location = { href, origin, pathname };
+		const window = {};
 		const document = {
 			querySelectorAll: (selector: string) =>
-				selector === "iframe" ? [frame] : [input],
+				selector === "iframe" ? [overlay] : [field],
+			addEventListener: (type: string, listener: () => void) =>
+				(listeners[type] = listener),
 		};
-		const pressed: Promise<boolean> = new Function(
-			"document",
-			`return ${PRESS_LOGIN_AGAIN}`
-		)(document);
-		return { overlay, button, pressed };
+		const run = (code: string) =>
+			new Function("window", "document", "location", code)(
+				window,
+				document,
+				location
+			);
+		return { button, field, overlay, location, listeners, run };
 	}
 
-	test("waits for the overlay to close", async () => {
-		const { overlay, button, pressed } = run("made-up");
+	test("waits for the overlay to close, then presses once", async () => {
+		const { button, overlay, run } = openPage();
+		run(REMEMBER_LOGIN);
+		run(PRESS_LOGIN_AGAIN);
 		await vi.advanceTimersByTimeAsync(3000);
 		expect(button.click).not.toHaveBeenCalled();
-		overlay.width = 0;
-		await vi.advanceTimersByTimeAsync(300);
-		expect(await pressed).toBe(true);
+		overlay.visible = false;
+		await vi.advanceTimersByTimeAsync(10000);
 		expect(button.click).toHaveBeenCalledOnce();
 	});
 
-	test("gives up when the form is empty", async () => {
-		const { overlay, button, pressed } = run("");
-		overlay.width = 0;
-		await vi.advanceTimersByTimeAsync(10500);
-		expect(await pressed).toBe(false);
+	type Page = ReturnType<typeof openPage>;
+	test.each<[string, (page: Page) => void]>([
+		["the user typed", ({ listeners }) => listeners.input()],
+		["the user pressed the button", ({ listeners }) => listeners.submit()],
+		["the password changed", ({ field }) => (field.value = "made")],
+		["the page changed", ({ location }) => (location.href += "#signup")],
+	])("does nothing if %s", async (_name, change) => {
+		const page = openPage();
+		page.run(REMEMBER_LOGIN);
+		change(page);
+		page.overlay.visible = false;
+		page.run(PRESS_LOGIN_AGAIN);
+		await vi.advanceTimersByTimeAsync(11000);
+		expect(page.button.click).not.toHaveBeenCalled();
+	});
+
+	test.each([
+		"https://account.deezer.com/en-us/signup/",
+		"https://example.org/login",
+	])("does nothing on %s", async (href) => {
+		const { button, overlay, run } = openPage(href);
+		overlay.visible = false;
+		run(REMEMBER_LOGIN);
+		run(PRESS_LOGIN_AGAIN);
+		await vi.advanceTimersByTimeAsync(11000);
 		expect(button.click).not.toHaveBeenCalled();
 	});
 });

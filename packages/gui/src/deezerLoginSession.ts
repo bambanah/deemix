@@ -1,5 +1,5 @@
 // Adapted from deemix-remastered (GPL-3.0): https://github.com/DRAZY/deemix-remastered
-import type { Cookie, Session } from "electron";
+import type { Cookie, Session, WebContents } from "electron";
 
 /** The ARL must come from deezer.com itself, not a domain that merely contains "deezer". */
 export function isArlCookie({
@@ -47,64 +47,110 @@ export async function forgetDeezerLogin(session: Session): Promise<void> {
 	}
 }
 
+/** Keeps the scripts below, and what they remember, out of reach of the page's own. */
+const RETRY_WORLD = 1218;
+
+const VISIBLE = `const visible = (selector, root = document) =>
+	[...root.querySelectorAll(selector)].filter((e) => e.getClientRects().length);`;
+
+/**
+ * Runs when a login is held up: remembers the password field so that the retry can
+ * tell whether anything changed. Typing or submitting after this cancels the retry.
+ * The password itself is neither returned nor stored, only its length.
+ */
+export const REMEMBER_LOGIN = `{
+	${VISIBLE}
+	const fields = visible("input[type=password]");
+	const field = fields.length === 1 && fields[0].value ? fields[0] : null;
+	window.heldLogin = field && {
+		field,
+		length: field.value.length,
+		href: location.href,
+		changed: false,
+	};
+	if (!window.heldLoginHooked) {
+		window.heldLoginHooked = true;
+		for (const type of ["input", "submit"])
+			document.addEventListener(type, () => {
+				if (window.heldLogin) window.heldLogin.changed = true;
+			}, true);
+	}
+}`;
+
+/**
+ * Runs once the check has passed: waits up to 10s for the login button of that same
+ * form to be usable, then presses it. Does nothing if anything changed meanwhile.
+ */
+export const PRESS_LOGIN_AGAIN = `{
+	${VISIBLE}
+	const held = window.heldLogin;
+	let attempts = 40;
+	const timer = setInterval(() => {
+		let stop = true;
+		try {
+			if (
+				!held ||
+				held.changed ||
+				location.href !== held.href ||
+				held.field.value.length !== held.length ||
+				!/^https:\\/\\/(www|account)\\.deezer\\.com$/.test(location.origin) ||
+				!/^\\/([a-z]{2}(-[a-z]{2})?\\/)?login\\/?$/i.test(location.pathname)
+			)
+				return;
+			const checking = visible("iframe").some((f) => f.src.includes("/pages/akamai"));
+			const fields = visible("input[type=password]");
+			const buttons =
+				!checking && fields.length === 1 && fields[0] === held.field && held.field.form
+					? visible("button[type=submit], input[type=submit]", held.field.form)
+					: [];
+			if (buttons.length === 1 && !buttons[0].disabled) buttons[0].click();
+			else stop = --attempts <= 0;
+		} finally {
+			if (stop) clearInterval(timer);
+		}
+	}, 250);
+}`;
+
 /**
  * Deezer can hold up a login with a 428 and run a timed security check. Once it
  * passes, the page shows the form again without resending the login, which looks
- * like a failure. The check itself is left alone; `retry` is called at most once,
- * after it has passed.
+ * like a failure. The check itself is left alone; the login button is pressed again
+ * at most once, after it has passed. Returns a function that stops watching.
  */
-export function finishLoginAfterCheck(
-	session: Session,
-	retry: () => void
-): () => void {
+export function finishLoginAfterCheck(contents: WebContents): () => void {
+	// Taken now because `contents` can't be used once its window has closed
+	const { webRequest } = contents.session;
+	const { id } = contents;
 	let heldUp = false;
 	let retried = false;
 
-	session.webRequest.onCompleted(
+	// If a script fails the user can still press the button themselves
+	const run = (code: string) =>
+		contents
+			.executeJavaScriptInIsolatedWorld(RETRY_WORLD, [{ code }])
+			.catch(() => {});
+
+	webRequest.onCompleted(
 		{ urls: ["https://*.deezer.com/*"] },
-		({ url, statusCode }) => {
+		({ url, statusCode, webContentsId }) => {
+			if (webContentsId !== id || retried) return;
 			const { pathname, searchParams } = new URL(url);
 			if (searchParams.get("method") === "deezer_userAuth") {
 				heldUp = statusCode === 428;
+				if (heldUp) run(REMEMBER_LOGIN);
 			} else if (
 				heldUp &&
-				!retried &&
 				pathname === "/_sec/cp_challenge/verify" &&
 				statusCode === 200
 			) {
-				heldUp = false;
 				retried = true;
-				retry();
+				run(PRESS_LOGIN_AGAIN);
 			}
 		}
 	);
 
-	return () => session.webRequest.onCompleted(null);
+	return () => webRequest.onCompleted(null);
 }
-
-/**
- * Runs in Deezer's page: waits up to 10s for the check's overlay to close, then
- * presses the login button of the form that still holds a password. The password
- * is neither returned nor stored. Resolves to whether the button was pressed.
- */
-export const PRESS_LOGIN_AGAIN = `new Promise((done) => {
-	const started = Date.now();
-	const timer = setInterval(() => {
-		// The overlay is position: fixed, so offsetParent can't tell if it's visible
-		const checking = [...document.querySelectorAll("iframe")].some(
-			(f) => f.src.includes("/pages/akamai") && f.getBoundingClientRect().width > 0
-		);
-		const password = [
-			...document.querySelectorAll('form input[name="password"], form input[type="password"]'),
-		].find((i) => i.value);
-		const button = password && password.form.querySelector('button[type="submit"]');
-		const ready = !checking && button && !button.disabled;
-		if (!ready && Date.now() - started < 10000) return;
-		clearInterval(timer);
-		if (ready) button.click();
-		done(!!ready);
-	}, 300);
-})`;
 
 /** A line of text above the login page, pushing it down rather than covering it. */
 export function bannerCss(text: string): string {

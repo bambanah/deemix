@@ -147,8 +147,13 @@ ipcMain.on("openDownloadsFolder", () => {
 });
 
 ipcMain.handle("loginWithDeezer", (event, hint: unknown) => {
-	// The ARL is only for the app's own window
-	if (!win || event.sender !== win.webContents) return null;
+	// The ARL is only for the app's own window and page
+	if (
+		!win ||
+		event.sender !== win.webContents ||
+		event.senderFrame?.origin !== `http://localhost:${PORT}`
+	)
+		return null;
 	return openDeezerLogin(win, String(hint ?? ""));
 });
 

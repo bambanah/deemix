@@ -4,7 +4,6 @@ import {
 	finishLoginAfterCheck,
 	forgetDeezerLogin,
 	isArlCookie,
-	PRESS_LOGIN_AGAIN,
 } from "./deezerLoginSession.js";
 
 const LOGIN_URL = "https://www.deezer.com/login";
@@ -17,15 +16,18 @@ let pendingLogin: Promise<string | null> | null = null;
 
 /**
  * Opens Deezer's own login page and resolves with the ARL once the user has
- * logged in, or with null if they close the window first.
+ * logged in, or with null if they close the window first. Rejects if the page
+ * can't be loaded. While a login is pending, further calls only focus its window
+ * and resolve with null, so that each login is handled once.
  */
-export function openDeezerLogin(
+export async function openDeezerLogin(
 	parent: BrowserWindow,
 	hint: string
 ): Promise<string | null> {
 	if (pendingLogin) {
+		if (loginWindow?.isMinimized()) loginWindow.restore();
 		loginWindow?.focus();
-		return pendingLogin;
+		return null;
 	}
 
 	pendingLogin = captureArl(parent, hint).finally(() => {
@@ -43,6 +45,7 @@ async function captureArl(
 		callback(false)
 	);
 	await forgetDeezerLogin(loginSession);
+	if (parent.isDestroyed()) return null;
 
 	const window = new BrowserWindow({
 		width: 500,
@@ -58,8 +61,13 @@ async function captureArl(
 		},
 	});
 	loginWindow = window;
+	// Signing in with Google, Apple or Facebook opens a popup
+	window.webContents.setWindowOpenHandler(({ url }) => ({
+		action:
+			url === "about:blank" || url.startsWith("https://") ? "allow" : "deny",
+	}));
 
-	const arl = await new Promise<string | null>((resolve) => {
+	const login = new Promise<string | null>((resolve, reject) => {
 		const checkCookies = async () => {
 			const cookies = await loginSession.cookies.get({ name: "arl" });
 			const cookie = cookies.find(isArlCookie);
@@ -77,11 +85,7 @@ async function captureArl(
 		// Fallback in case the change event is missed
 		const poll = setInterval(() => checkCookies().catch(() => {}), 500);
 
-		const stopWatchingCheck = finishLoginAfterCheck(loginSession, () => {
-			if (window.isDestroyed()) return;
-			// If this fails the user can still press the button themselves
-			window.webContents.executeJavaScript(PRESS_LOGIN_AGAIN).catch(() => {});
-		});
+		const stopWatchingCheck = finishLoginAfterCheck(window.webContents);
 
 		window.webContents.on("dom-ready", () => {
 			window.webContents.insertCSS(bannerCss(hint)).catch(() => {});
@@ -95,12 +99,18 @@ async function captureArl(
 			resolve(null);
 		});
 
-		// Rejects on redirects and when offline; the window stays open either way
-		window.loadURL(LOGIN_URL).catch(() => {});
+		window.loadURL(LOGIN_URL).catch((error) => {
+			// Redirects and closing the window also end up here
+			if (error.code !== "ERR_ABORTED" && !window.isDestroyed()) reject(error);
+		});
 	});
 
-	if (!window.isDestroyed()) window.close();
-	await forgetDeezerLogin(loginSession);
-
-	return arl;
+	try {
+		return await login;
+	} finally {
+		// Unlike close(), the page can't prevent this
+		if (!window.isDestroyed()) window.destroy();
+		// Only in memory, so not worth failing the login over
+		await forgetDeezerLogin(loginSession).catch(() => {});
+	}
 }

@@ -56,6 +56,7 @@ const accountNum = ref(
 	isNaN(parseInt(storedAccountNum)) ? parseInt(storedAccountNum) : 0
 );
 const accounts = ref([]);
+const isLoggingInWithDeezer = ref(false);
 
 const arl = computed(() => loginStore.arl);
 const user = computed(() => loginStore.user);
@@ -164,10 +165,23 @@ function loadCredentials(credentials) {
 }
 
 async function loginWithDeezer() {
-	const newArl = await window.api.loginWithDeezer(
-		t("settings.login.deezer.hint")
-	);
-	if (newArl) await login(newArl, true);
+	let newArl: string | null;
+	try {
+		newArl = await window.api.loginWithDeezer(t("settings.login.deezer.hint"));
+	} catch {
+		toast(t("toasts.deezerNotReachable"), "close", true, "login-toast");
+		return;
+	}
+	if (!newArl) return;
+
+	isLoggingInWithDeezer.value = true;
+	try {
+		await login(newArl, true);
+	} catch {
+		toast(t("toasts.loginFailed"), "close", true, "login-toast");
+	} finally {
+		isLoggingInWithDeezer.value = false;
+	}
 }
 
 async function login(arl: string, force = false) {
@@ -334,6 +348,7 @@ function canDownload(bitrate: number) {
 				v-if="clientMode && !isLoggedIn"
 				class="btn btn-primary mt-5"
 				style="width: 100%"
+				:disabled="isLoggingInWithDeezer"
 				@click="loginWithDeezer"
 			>
 				{{ t("settings.login.deezer.button") }}
