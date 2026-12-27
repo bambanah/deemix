@@ -1,6 +1,9 @@
 import { type EnrichedAPIContributor, type EnrichedAPITrack } from "./types.js";
 import { type GWTrack } from "./gw.js";
 
+/** How often to retry a request, 2s apart, when the connection fails */
+export const MAX_CONNECTION_RETRIES = 5;
+
 // Explicit Content Lyrics
 export const LyricsStatus = {
 	NOT_EXPLICIT: 0, // Not Explicit
@@ -498,8 +501,7 @@ export function mapGwTrackToDeezer(track: GWTrack): EnrichedAPITrack {
 		explicit_lyrics: Boolean(track.EXPLICIT_LYRICS),
 		explicit_content_lyrics:
 			track.EXPLICIT_TRACK_CONTENT?.EXPLICIT_LYRICS_STATUS,
-		explicit_content_cover:
-			track.EXPLICIT_TRACK_CONTENT?.EXPLICIT_COVER_STATUS,
+		explicit_content_cover: track.EXPLICIT_TRACK_CONTENT?.EXPLICIT_COVER_STATUS,
 		preview: track.MEDIA?.[0]?.HREF,
 		gain: track.GAIN,
 		lyrics_id: track.LYRICS_ID,
