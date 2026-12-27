@@ -345,7 +345,7 @@ function canDownload(bitrate: number) {
 			</div>
 
 			<button
-				v-if="clientMode && !isLoggedIn"
+				v-if="clientMode && !user.id"
 				class="btn btn-primary mt-5"
 				style="width: 100%"
 				:disabled="isLoggingInWithDeezer"
@@ -354,7 +354,7 @@ function canDownload(bitrate: number) {
 				{{ t("settings.login.deezer.button") }}
 			</button>
 
-			<div class="my-5 space-y-5">
+			<div v-if="!clientMode || !user.id" class="my-5 space-y-5">
 				<span>{{ t("settings.login.arl.title") }}</span>
 				<div class="flex items-center">
 					<input
