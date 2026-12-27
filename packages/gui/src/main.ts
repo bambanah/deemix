@@ -151,7 +151,7 @@ ipcMain.handle("loginWithDeezer", (event, hint: unknown) => {
 	if (
 		!win ||
 		event.sender !== win.webContents ||
-		event.senderFrame?.origin !== `http://localhost:${PORT}`
+		event.senderFrame?.origin !== new URL(`http://localhost:${PORT}`).origin
 	)
 		return null;
 	return openDeezerLogin(win, String(hint ?? ""));
