@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, mkdtempSync, utimesSync } from "fs";
+import { spawnSync } from "child_process";
+import { existsSync, mkdirSync, mkdtempSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
 import { deleteOldProfiles, findArl, findBrowser } from "./browser-login";
@@ -26,6 +27,13 @@ describe("findBrowser", () => {
 			"/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
 
 		expect(findBrowser("darwin", {}, (file) => file === brave)).toBe(brave);
+		expect(
+			findBrowser(
+				"darwin",
+				{ HOME: "/Users/me" },
+				(file) => file === `/Users/me${brave}`
+			)
+		).toBe(`/Users/me${brave}`);
 	});
 
 	test("searches the PATH on Linux", () => {
@@ -45,7 +53,7 @@ describe("findArl", () => {
 	test("returns the ARL of deezer.com", () => {
 		expect(
 			findArl([
-				{ name: "sid", domain: ".deezer.com", value: ARL },
+				{ name: "sid", domain: ".deezer.com", value: "b".repeat(192) },
 				{ name: "arl", domain: ".deezer.com", value: ARL },
 			])
 		).toBe(ARL);
@@ -59,22 +67,17 @@ describe("findArl", () => {
 	});
 });
 
-test("deleteOldProfiles only deletes profiles that are no longer in use", () => {
+test("deleteOldProfiles only deletes profiles of processes that have ended", () => {
 	const folder = mkdtempSync(path.join(tmpdir(), "deemix-cli-profiles-"));
-	const create = (name: string, hoursOld: number) => {
-		const profile = path.join(folder, name);
-		mkdirSync(profile);
-		const modified = Date.now() / 1000 - hoursOld * 3600;
-		utimesSync(profile, modified, modified);
-		return profile;
-	};
-	const old = create("deemix-login-old", 2);
-	const recent = create("deemix-login-recent", 0);
-	const unrelated = create("something-else", 2);
+	const { pid: endedPid } = spawnSync(process.execPath, ["--version"]);
+	const ended = path.join(folder, `deemix-login-${endedPid}-abc`);
+	const running = path.join(folder, `deemix-login-${process.pid}-abc`);
+	const unrelated = path.join(folder, "something-else");
+	for (const dir of [ended, running, unrelated]) mkdirSync(dir);
 
 	deleteOldProfiles(folder);
 
-	expect([old, recent, unrelated].map((dir) => existsSync(dir))).toEqual([
+	expect([ended, running, unrelated].map((dir) => existsSync(dir))).toEqual([
 		false,
 		true,
 		true,

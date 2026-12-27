@@ -55,8 +55,13 @@ export const browserLogin = async (dz: Deezer, configFolder: string) => {
 		return false;
 	}
 
+	// Closing the window doesn't quit the browser on macOS
+	const close =
+		process.platform === "darwin"
+			? "quit that browser (Cmd+Q)"
+			: "close that window";
 	console.log(
-		"Log in to Deezer in the browser window that opens. Once you're logged in, close that window and wait here: the login is saved after it closes."
+		`Log in to Deezer in the browser window that opens. Once you're logged in, ${close} and wait here: the login is saved after it closes.`
 	);
 
 	let arl: string | null;

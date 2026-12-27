@@ -1,13 +1,11 @@
 import { spawn, type ChildProcess } from "child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
 import type { Readable, Writable } from "stream";
 
 const LOGIN_URL = "https://www.deezer.com/login";
 const READ_TIMEOUT = 30_000;
-const PROFILE_PREFIX = "deemix-login-";
-const HOUR = 60 * 60 * 1000;
 
 export interface BrowserCookie {
 	name: string;
@@ -41,7 +39,11 @@ export function findBrowser(
 			"Microsoft Edge",
 			"Brave Browser",
 			"Chromium",
-		].map((name) => `/Applications/${name}.app/Contents/MacOS/${name}`);
+		].flatMap((name) =>
+			["", env.HOME ?? ""].map(
+				(root) => `${root}/Applications/${name}.app/Contents/MacOS/${name}`
+			)
+		);
 	} else {
 		const folders = (env.PATH ?? "").split(":").filter(Boolean);
 		candidates = [
@@ -66,17 +68,25 @@ export function findArl(cookies: BrowserCookie[]): string | null {
 	return cookie?.value ?? null;
 }
 
+const isRunning = (pid: number) => {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === "EPERM";
+	}
+};
+
 /**
  * Deletes profiles left behind when the CLI was killed, since they can contain a
- * login. Recent ones are kept, as another login may still be using them.
+ * login. Their name has the ID of the process that used them.
  */
 export function deleteOldProfiles(folder = tmpdir()) {
 	for (const name of readdirSync(folder)) {
-		if (!name.startsWith(PROFILE_PREFIX)) continue;
-		const profile = path.join(folder, name);
+		const pid = /^deemix-login-(\d+)-/.exec(name)?.[1];
+		if (!pid || isRunning(Number(pid))) continue;
 		try {
-			if (Date.now() - statSync(profile).mtimeMs > HOUR)
-				rmSync(profile, { recursive: true, force: true });
+			rmSync(path.join(folder, name), { recursive: true, force: true });
 		} catch {
 			// In use, or another user's
 		}
@@ -90,15 +100,7 @@ const waitForExit = (browser: ChildProcess) =>
 	});
 
 /** Reads the profile's cookies through a private pipe, without opening a port. */
-async function readCookies(
-	executable: string,
-	args: string[]
-): Promise<BrowserCookie[]> {
-	const browser = spawn(
-		executable,
-		[...args, "--headless", "--remote-debugging-pipe", "about:blank"],
-		{ stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] }
-	);
+async function readCookies(browser: ChildProcess): Promise<BrowserCookie[]> {
 	const exited = waitForExit(browser);
 	const input = browser.stdio[3] as Writable;
 	const output = browser.stdio[4] as Readable;
@@ -151,7 +153,9 @@ export async function getArlFromBrowser(
 	executable: string
 ): Promise<string | null> {
 	deleteOldProfiles();
-	const profile = mkdtempSync(path.join(tmpdir(), PROFILE_PREFIX));
+	const profile = mkdtempSync(
+		path.join(tmpdir(), `deemix-login-${process.pid}-`)
+	);
 	const args = [
 		`--user-data-dir=${profile}`,
 		"--no-first-run",
@@ -179,7 +183,16 @@ export async function getArlFromBrowser(
 		await waitForExit(browser);
 		if (cancelled) return null;
 
-		return findArl(await readCookies(executable, args));
+		browser = spawn(
+			executable,
+			[...args, "--headless", "--remote-debugging-pipe", "about:blank"],
+			{ stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] }
+		);
+		const cookies = await readCookies(browser);
+		return cancelled ? null : findArl(cookies);
+	} catch (error) {
+		if (cancelled) return null;
+		throw error;
 	} finally {
 		process.off("SIGINT", cancel);
 		process.off("SIGTERM", cancel);
