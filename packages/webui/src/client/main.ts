@@ -2,6 +2,7 @@ import { useAppInfoStore } from "@/stores/appInfo";
 import { useLoginStore } from "@/stores/login";
 import { fetchData, postToServer } from "@/utils/api-utils";
 import { sendAddToQueue } from "@/utils/downloads";
+import { restoreLogin } from "@/utils/restore-login";
 import { socket } from "@/utils/socket";
 import { toast } from "@/utils/toasts";
 import { isValidURL } from "@/utils/utils";
@@ -192,6 +193,16 @@ function loggedIn(data: { status: number; user: any; arl: string | null }) {
 		// document.getElementById('home_not_logged_in').classList.remove('hide')
 	}
 }
+
+/* ===== Session upkeep ===== */
+
+function checkLogin() {
+	restoreLogin(useLoginStore(pinia)).catch(console.error);
+}
+
+socket.addEventListener("reconnect", checkLogin);
+// Sessions expire after a day without requests
+setInterval(checkLogin, 60 * 60 * 1000);
 
 /* ===== Socketio listeners ===== */
 
