@@ -81,9 +81,25 @@ function setTabWidth(newWidth?: number) {
 	}
 }
 
+let queueChanges = 0;
+
+/** Counts changes to the queue, so that loadQueue notices an outdated response */
+function onQueueChange(key: string, listener: (data: any) => void) {
+	socket.on(key, (data) => {
+		queueChanges++;
+		listener(data);
+	});
+}
+
 function loadQueue() {
+	const changesBefore = queueChanges;
+
 	fetchData("getQueue")
 		.then((res) => {
+			if (queueChanges !== changesBefore) {
+				loadQueue();
+				return;
+			}
 			queue.value = [];
 			queueList.value = {};
 			queueComplete.value = [];
@@ -364,15 +380,15 @@ async function showErrorsTab(item) {
 }
 
 onMounted(() => {
-	socket.on("startDownload", startDownload);
-	socket.on("startConversion", startConversion);
-	socket.on("finishConversion", finishConversion);
-	socket.on("addedToQueue", addToQueue);
+	onQueueChange("startDownload", startDownload);
+	onQueueChange("startConversion", startConversion);
+	onQueueChange("finishConversion", finishConversion);
+	onQueueChange("addedToQueue", addToQueue);
 	socket.on("updateQueue", updateQueue);
-	socket.on("removedFromQueue", removeFromQueue);
-	socket.on("finishDownload", finishDownload);
-	socket.on("removedAllDownloads", removeAllDownloads);
-	socket.on("removedFinishedDownloads", removedFinishedDownloads);
+	onQueueChange("removedFromQueue", removeFromQueue);
+	onQueueChange("finishDownload", finishDownload);
+	onQueueChange("removedAllDownloads", removeAllDownloads);
+	onQueueChange("removedFinishedDownloads", removedFinishedDownloads);
 
 	loadQueue();
 	// Catch up on anything missed while disconnected
