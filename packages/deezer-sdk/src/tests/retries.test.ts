@@ -62,7 +62,10 @@ test("doesn't let got retry the same connection errors as well", async () => {
 	vi.spyOn(got, "get").mockImplementation(((_url: string, options: object) =>
 		get(`http://127.0.0.1:${port}`, options)) as any);
 
-	await expect(new Deezer().api.call("track/1", {}, 0)).rejects.toThrow();
-	expect(requests).toBe(1);
-	server.close();
+	try {
+		await expect(new Deezer().api.call("track/1", {}, 0)).rejects.toThrow();
+		expect(requests).toBe(1);
+	} finally {
+		await new Promise((resolve) => server.close(resolve));
+	}
 });
