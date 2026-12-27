@@ -17,4 +17,5 @@ contextBridge.exposeInMainWorld("api", {
 			ipcRenderer.on(channel, (event, ...args) => func(...args));
 		}
 	},
+	loginWithDeezer: (hint) => ipcRenderer.invoke("loginWithDeezer", hint),
 });

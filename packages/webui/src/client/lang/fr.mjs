@@ -86,8 +86,10 @@ const fr = {
 			invalidURL: "Cette URL n'est pas reconnue",
 			unsupportedURL: "Cette URL n'est actuellement pas supportée",
 			ISRCnotOnDeezer: "L'ISRC de la piste est indisponible sur Deezer",
-			notYourPrivatePlaylist: "Vous n'êtes pas autorisé à télécharger les playlists privées de quelqu'un d'autre.",
-			spotifyDisabled: "Les Fonctionnalités Spotify ne sont pas configurées correctement.",
+			notYourPrivatePlaylist:
+				"Vous n'êtes pas autorisé à télécharger les playlists privées de quelqu'un d'autre.",
+			spotifyDisabled:
+				"Les Fonctionnalités Spotify ne sont pas configurées correctement.",
 			trackNotOnDeezer: "La piste est introuvable sur Deezer !",
 			albumNotOnDeezer: "L'album est introuvable sur Deezer !",
 			notOnDeezer: "La piste est indisponible sur Deezer !",
@@ -102,8 +104,10 @@ const fr = {
 			notAvailableNoAlternative:
 				"La piste est indisponible sur les serveurs de Deezer et aucune alternative n'a été trouvée !",
 			noSpaceLeft: "L'espace disponible sur cet appareil est insuffisant !",
-			albumDoesntExists: "Aucun album n'existe pour cette piste, impossible de collecter les informations nécessaires.",
-			wrongLicense: "Votre compte ne prend pas en charge les pistes en {bitrate}.",
+			albumDoesntExists:
+				"Aucun album n'existe pour cette piste, impossible de collecter les informations nécessaires.",
+			wrongLicense:
+				"Votre compte ne prend pas en charge les pistes en {bitrate}.",
 			wrongGeolocation:
 				"Votre compte ne prend pas en charge la piste depuis votre pays actuel.",
 			wrongGeolocationNoAlternative:
@@ -185,12 +189,15 @@ const fr = {
 		cancellingCurrentItem: "Annulation de l'élément actuel.",
 		currentItemCancelled: "Élément actuel annulé.",
 		startAddingArtist: "Ajout des albums de {artist} à la file d'attente",
-		finishAddingArtist: "Les albums de {artist} ont été ajoutés à la file d'attente",
+		finishAddingArtist:
+			"Les albums de {artist} ont été ajoutés à la file d'attente",
 		startConvertingSpotifyPlaylist:
 			"Conversion de pistes Spotify en équivalents Deezer",
 		finishConvertingSpotifyPlaylist: "Playlist Spotify convertie",
-		loginNeededToDownload: "Vous devez vous connecter pour pouvoir télécharger des pistes !",
-		queueErrorCantStream: "Votre compte ne prend pas en charge les téléchargements en {bitrate}.",
+		loginNeededToDownload:
+			"Vous devez vous connecter pour pouvoir télécharger des pistes !",
+		queueErrorCantStream:
+			"Votre compte ne prend pas en charge les téléchargements en {bitrate}.",
 		deezerNotAvailable:
 			"Deezer est indisponible dans votre pays. Vous devez utiliser un VPN.",
 		deezerNotReachable:
@@ -200,7 +207,8 @@ const fr = {
 		noLovedPlaylist: "Aucune playlist de pistes favorites !",
 		checkingUpdates: "Recherche des mises à jour...",
 		updateAvailable: "Une mise à jour est disponible !",
-		wrongSpotifyUsername: "{username} n'est pas un nom d'utilisateur Spotify valide",
+		wrongSpotifyUsername:
+			"{username} n'est pas un nom d'utilisateur Spotify valide",
 	},
 	settings: {
 		title: "Paramètres",
@@ -208,6 +216,10 @@ const fr = {
 		login: {
 			title: "Connexion",
 			loggedIn: "Vous êtes connecté en tant que {username}",
+			deezer: {
+				button: "Se connecter avec Deezer",
+				hint: "Deezer peut effectuer une courte vérification de sécurité. Gardez cette fenêtre ouverte jusqu'à la fin.",
+			},
 			arl: {
 				title: "Utiliser de préférence la connexion via ARL",
 				question: "Comment obtenir mon ARL personnel ?",
@@ -223,9 +235,11 @@ const fr = {
 						step1: "Ouvrez Chrome",
 						easyWay: {
 							title: "Chrome (Méthode simple)",
-							step3: "Cliquez sur la petite icône représentant un cadenas située à côté de l'URL.",
+							step3:
+								"Cliquez sur la petite icône représentant un cadenas située à côté de l'URL.",
 							step4: "Cliquez sur Cookies > deezer.com > cookies > arl",
-							step5: "Sélectionnez la chaîne de caractères située à côté de Contenu, et copiez-la",
+							step5:
+								"Sélectionnez la chaîne de caractères située à côté de Contenu, et copiez-la",
 						},
 						step4:
 							"Allez sous l'onglet Application (si vous ne le voyez pas, cliquez sur la double flèche).",
@@ -242,12 +256,16 @@ const fr = {
 					},
 					commonSteps: {
 						step2: "Allez sur www.deezer.com et connectez-vous à votre compte",
-						step3: "Une fois la connexion effectuée, appuyez sur F12 pour ouvrir les outils du développeur.",
+						step3:
+							"Une fois la connexion effectuée, appuyez sur F12 pour ouvrir les outils du développeur.",
 						step5: "Ouvrez le menu déroulant Cookies",
 						step6: "Sélectionnez www.deezer.com",
-						step7: "Recherchez le cookie `arl` (il doit comporter 192 caractères).",
-						step8: "Assurez-vous de ne copier que la valeur et non l'intégralité du cookie.",
-						lastStep: "Il s'agit de votre ARL personnel, vous pouvez maintenant l'utiliser dans l'application.",
+						step7:
+							"Recherchez le cookie `arl` (il doit comporter 192 caractères).",
+						step8:
+							"Assurez-vous de ne copier que la valeur et non l'intégralité du cookie.",
+						lastStep:
+							"Il s'agit de votre ARL personnel, vous pouvez maintenant l'utiliser dans l'application.",
 					},
 				},
 				update: "Se connecter avec l'ARL",
@@ -259,7 +277,8 @@ const fr = {
 			slimDownloadTab: "Onglet de téléchargement compact",
 			slimSidebar: "Barre latérale compacte",
 			searchButton: "Afficher le bouton de recherche",
-			bitrateTags: "Afficher l'indicateur de qualité audio dans la file d'attente de téléchargement",
+			bitrateTags:
+				"Afficher l'indicateur de qualité audio dans la file d'attente de téléchargement",
 		},
 		downloadPath: {
 			title: "Emplacement De Téléchargement",
@@ -269,9 +288,11 @@ const fr = {
 			tracknameTemplate: "Modèle pour le nom de piste",
 			tracknameAvailableVariables: "Variables disponibles pour le nom de piste",
 			albumTracknameTemplate: "Modèle pour le nom de piste de l'album",
-			albumTracknameAvailableVariables: "Variables disponibles pour le nom de piste de l'album",
+			albumTracknameAvailableVariables:
+				"Variables disponibles pour le nom de piste de l'album",
 			playlistTracknameTemplate: "Modèle pour le nom de piste de la playlist",
-			playlistTracknameAvailableVariables: "Variables disponibles pour le nom de piste de la playlist",
+			playlistTracknameAvailableVariables:
+				"Variables disponibles pour le nom de piste de la playlist",
 		},
 		folders: {
 			title: "Dossiers",
@@ -282,14 +303,18 @@ const fr = {
 			createAlbumFolder: "Générer des dossiers par album",
 			albumNameTemplate: "Modèle pour le nom du dossier d'album",
 			createCDFolder: "Générer des dossiers par CD",
-			createStructurePlaylist: "Générer une structure de dossiers pour les playlists",
+			createStructurePlaylist:
+				"Générer une structure de dossiers pour les playlists",
 			createSingleFolder: "Générer une structure de dossiers pour les singles",
 		},
 		trackTitles: {
 			title: "Titres des pistes",
-			padTracks: "Longueur uniforme des numéros de piste (ajoute automatiquement des zéros devant le numéro initial de la piste)",
-			paddingSize: "Nombre de zéros à ajouter en permanence devant le numéro initial de la piste",
-			illegalCharacterReplacer: "Substitut aux caractères non autorisés (dans les noms de fichiers et de dossiers)",
+			padTracks:
+				"Longueur uniforme des numéros de piste (ajoute automatiquement des zéros devant le numéro initial de la piste)",
+			paddingSize:
+				"Nombre de zéros à ajouter en permanence devant le numéro initial de la piste",
+			illegalCharacterReplacer:
+				"Substitut aux caractères non autorisés (dans les noms de fichiers et de dossiers)",
 		},
 		downloads: {
 			title: "Téléchargements",
@@ -309,16 +334,21 @@ const fr = {
 				e: "Non, et ne pas tenir compte de l'extension du fichier",
 				l: "Écraser uniquement si le débit est plus élevé (mp3 seulement)",
 			},
-			fallbackBitrate: "Recourir à un débit plus faible si le débit préféré n'est pas disponible",
-			fallbackSearch: "Rechercher la piste ailleurs si le lien original n'est pas disponible",
-			fallbackISRC: "Rechercher la piste à l'aide de son ISRC si le lien original n'est pas disponible",
-			feelingLucky: "Utiliser les CDNs et les caches (ancienne méthode de téléchargement des pistes)",
+			fallbackBitrate:
+				"Recourir à un débit plus faible si le débit préféré n'est pas disponible",
+			fallbackSearch:
+				"Rechercher la piste ailleurs si le lien original n'est pas disponible",
+			fallbackISRC:
+				"Rechercher la piste à l'aide de son ISRC si le lien original n'est pas disponible",
+			feelingLucky:
+				"Utiliser les CDNs et les caches (ancienne méthode de téléchargement des pistes)",
 			logErrors: "Créer un fichier journal d'erreurs",
 			logSearched: "Créer un fichier journal des pistes recherchées",
 			createM3U8File: "Créer un fichier de playlist",
 			syncedLyrics: "Créer des fichiers .lrc (Paroles Synchronisées)",
 			playlistFilenameTemplate: "Modèle du nom de fichier de la playlist",
-			clearQueueOnExit: "Effacer la file d'attente de téléchargement lors de la fermeture de l'application",
+			clearQueueOnExit:
+				"Effacer la file d'attente de téléchargement lors de la fermeture de l'application",
 		},
 		covers: {
 			title: "Pochettes d'albums",
@@ -327,7 +357,8 @@ const fr = {
 			saveArtworkArtist: "Enregistrer l'image de l'artiste",
 			artistImageTemplate: "Modèle pour le nom de l'image de l'artiste",
 			localArtworkSize: "Taille de l'illustration locale",
-			embeddedArtworkSize: "Taille de l'illustration incorporée aux fichiers audio",
+			embeddedArtworkSize:
+				"Taille de l'illustration incorporée aux fichiers audio",
 			localArtworkFormat: {
 				title: "Dans quel format souhaitez-vous l'illustration locale ?",
 				jpg: "Une image jpeg",
@@ -335,7 +366,8 @@ const fr = {
 				both: "À la fois jpeg et png",
 			},
 			jpegImageQuality: "Qualité de l'image JPEG",
-			embeddedArtworkPNG: "Enregistrer l'illustration incorporée aux fichiers audio en tant que PNG",
+			embeddedArtworkPNG:
+				"Enregistrer l'illustration incorporée aux fichiers audio en tant que PNG",
 			embeddedPNGWarning:
 				"Les images PNG ne sont pas officiellement utilisées par Deezer et pourraient causer des problèmes.",
 			imageSizeWarning:
@@ -376,8 +408,10 @@ const fr = {
 		},
 		other: {
 			title: "Autre",
-			autoCheckForUpdates: "Vérifier les mises à jour au démarrage de l'application",
-			savePlaylistAsCompilation: "Enregistrer les playlists en tant que compilation",
+			autoCheckForUpdates:
+				"Vérifier les mises à jour au démarrage de l'application",
+			savePlaylistAsCompilation:
+				"Enregistrer les playlists en tant que compilation",
 			useNullSeparator: "Utiliser le caractère NULL comme séparateur",
 			saveID3v1: "Enregistrer également les métadonnées ID3v1",
 			multiArtistSeparator: {
@@ -389,7 +423,8 @@ const fr = {
 				warning:
 					"L'utilisation d'un séparateur autre que la spécification standard nécessitera l'ajout d'une métadonnée ARTISTS afin de préserver le support multi-artiste.",
 			},
-			singleAlbumArtist: "Enregistrer uniquement l'artiste principal de l'album",
+			singleAlbumArtist:
+				"Enregistrer uniquement l'artiste principal de l'album",
 			albumVariousArtists: `Conserver "Various Artists" dans les Artistes de l'Album`,
 			removeAlbumVersion: `Supprimer "Album Version" du titre de la piste`,
 			removeDuplicateArtists: "Supprimer les combinaisons d'artistes",
@@ -437,15 +472,16 @@ const fr = {
 				},
 				info: "Pour des raisons de sécurité, vous devrez fournir votre Client ID et votre Client Secret personnels.",
 				clientSecretQuestion: {
-					title: "Comment obtenir mon Client ID ainsi que mon Client Secret personnels ?",
+					title:
+						"Comment obtenir mon Client ID ainsi que mon Client Secret personnels ?",
 					step1: {
 						text: "Rendez-vous sur le {spotifyDevelopersDashboard} et connectez-vous avec votre compte Spotify.",
-						spotifyDevelopersDashboard: "Tableau de bord Spotify pour les développeurs",
+						spotifyDevelopersDashboard:
+							"Tableau de bord Spotify pour les développeurs",
 					},
 					step2: {
 						text: 'Cliquez sur "Create an App".',
-						imageAlt: 
-							"Bouton Create an App",
+						imageAlt: "Bouton Create an App",
 					},
 					step3: {
 						text: 'Remplissez les champs "App name" et "App description" et cochez les deux cases. Cliquez ensuite sur le bouton "Create".',
@@ -468,7 +504,8 @@ const fr = {
 			},
 		},
 		reset: "Rétablir les valeurs par défaut",
-		resetMessage: "Souhaitez-vous vraiment rétablir les paramètres par défaut ?",
+		resetMessage:
+			"Souhaitez-vous vraiment rétablir les paramètres par défaut ?",
 		save: "Sauvegarder",
 		toasts: {
 			init: "Paramètres chargés !",

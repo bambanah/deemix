@@ -15,6 +15,7 @@ import { platform } from "os";
 import { join } from "path";
 import { hideBin } from "yargs/helpers";
 import yargs from "yargs/yargs";
+import { openDeezerLogin } from "./deezerLogin.js";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 if (require("electron-squirrel-startup") === true) app.quit();
@@ -143,6 +144,12 @@ app.on("window-all-closed", () => {
 ipcMain.on("openDownloadsFolder", () => {
 	const { downloadLocation } = deemixApp.getSettings().settings;
 	shell.openPath(downloadLocation);
+});
+
+ipcMain.handle("loginWithDeezer", (event, hint: unknown) => {
+	// The ARL is only for the app's own window
+	if (!win || event.sender !== win.webContents) return null;
+	return openDeezerLogin(win, String(hint ?? ""));
 });
 
 ipcMain.on("selectDownloadFolder", async (event, downloadLocation) => {

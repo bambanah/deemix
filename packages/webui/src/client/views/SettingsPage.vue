@@ -90,7 +90,6 @@ onMounted(async () => {
 
 	if (clientMode.value) {
 		window.api.receive("downloadFolderSelected", downloadFolderSelected);
-		window.api.receive("applogin_arl", loggedInViaDeezer);
 	}
 });
 
@@ -164,8 +163,11 @@ function loadCredentials(credentials) {
 	spotifyFeatures.value = JSON.parse(JSON.stringify(credentials));
 }
 
-function loggedInViaDeezer(arl: string) {
-	loginStore.setARL(arl);
+async function loginWithDeezer() {
+	const newArl = await window.api.loginWithDeezer(
+		t("settings.login.deezer.hint")
+	);
+	if (newArl) await login(newArl, true);
 }
 
 async function login(arl: string, force = false) {
@@ -327,6 +329,15 @@ function canDownload(bitrate: number) {
 					</option>
 				</select>
 			</div>
+
+			<button
+				v-if="clientMode && !isLoggedIn"
+				class="btn btn-primary mt-5"
+				style="width: 100%"
+				@click="loginWithDeezer"
+			>
+				{{ t("settings.login.deezer.button") }}
+			</button>
 
 			<div class="my-5 space-y-5">
 				<span>{{ t("settings.login.arl.title") }}</span>
