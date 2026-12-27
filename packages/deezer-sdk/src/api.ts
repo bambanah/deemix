@@ -39,6 +39,16 @@ export class API {
 		try {
 			response = await got
 				.get("https://api.deezer.com/" + endpoint, {
+					retry: {
+						// Got's defaults, without the errors that are retried below
+						errorCodes: [
+							"EADDRINUSE",
+							"EPIPE",
+							"ENOTFOUND",
+							"ENETUNREACH",
+							"EAI_AGAIN",
+						],
+					},
 					searchParams: args,
 					cookieJar: this.cookieJar,
 					headers: this.httpHeaders,

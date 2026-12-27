@@ -1,5 +1,6 @@
 ---
 "deezer-sdk": patch
+"deemix": patch
 "deemix-webui": patch
 "deemix-gui": patch
 "deemix-cli": patch

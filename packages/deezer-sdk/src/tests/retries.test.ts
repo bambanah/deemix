@@ -1,4 +1,6 @@
 import got from "got";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { Deezer } from "../deezer.js";
 
 const refused = Object.assign(new Error("connect ECONNREFUSED"), {
@@ -45,4 +47,22 @@ test("recovers from a brief connection failure", async () => {
 	await vi.advanceTimersByTimeAsync(2000);
 
 	expect(await result).toEqual({ checkForm: "token" });
+});
+
+test("doesn't let got retry the same connection errors as well", async () => {
+	vi.useRealTimers();
+	let requests = 0;
+	const server = http.createServer((req) => {
+		requests++;
+		req.socket.resetAndDestroy();
+	});
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	const { port } = server.address() as AddressInfo;
+	const { get } = got;
+	vi.spyOn(got, "get").mockImplementation(((_url: string, options: object) =>
+		get(`http://127.0.0.1:${port}`, options)) as any);
+
+	await expect(new Deezer().api.call("track/1", {}, 0)).rejects.toThrow();
+	expect(requests).toBe(1);
+	server.close();
 });
