@@ -1,4 +1,7 @@
-import { findArl, findBrowser } from "./browser-login";
+import { existsSync, mkdirSync, mkdtempSync, utimesSync } from "fs";
+import { tmpdir } from "os";
+import path from "path";
+import { deleteOldProfiles, findArl, findBrowser } from "./browser-login";
 
 const ARL = "a".repeat(192);
 
@@ -54,4 +57,26 @@ describe("findArl", () => {
 	])("ignores %s", (_, cookie) => {
 		expect(findArl([cookie])).toBeNull();
 	});
+});
+
+test("deleteOldProfiles only deletes profiles that are no longer in use", () => {
+	const folder = mkdtempSync(path.join(tmpdir(), "deemix-cli-profiles-"));
+	const create = (name: string, hoursOld: number) => {
+		const profile = path.join(folder, name);
+		mkdirSync(profile);
+		const modified = Date.now() / 1000 - hoursOld * 3600;
+		utimesSync(profile, modified, modified);
+		return profile;
+	};
+	const old = create("deemix-login-old", 2);
+	const recent = create("deemix-login-recent", 0);
+	const unrelated = create("something-else", 2);
+
+	deleteOldProfiles(folder);
+
+	expect([old, recent, unrelated].map((dir) => existsSync(dir))).toEqual([
+		false,
+		true,
+		true,
+	]);
 });

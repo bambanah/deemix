@@ -56,7 +56,7 @@ export const browserLogin = async (dz: Deezer, configFolder: string) => {
 	}
 
 	console.log(
-		"Log in to Deezer in the browser window that opens, then close the browser to continue."
+		"Log in to Deezer in the browser window that opens. Once you're logged in, close that window and wait here: the login is saved after it closes."
 	);
 
 	let arl: string | null;

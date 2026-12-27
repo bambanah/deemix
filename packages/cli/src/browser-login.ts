@@ -1,11 +1,13 @@
 import { spawn, type ChildProcess } from "child_process";
-import { existsSync, mkdtempSync, rmSync } from "fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
 import type { Readable, Writable } from "stream";
 
 const LOGIN_URL = "https://www.deezer.com/login";
 const READ_TIMEOUT = 30_000;
+const PROFILE_PREFIX = "deemix-login-";
+const HOUR = 60 * 60 * 1000;
 
 export interface BrowserCookie {
 	name: string;
@@ -62,6 +64,23 @@ export function findArl(cookies: BrowserCookie[]): string | null {
 			name === "arl" && /(^|\.)deezer\.com$/.test(domain) && value.length > 50
 	);
 	return cookie?.value ?? null;
+}
+
+/**
+ * Deletes profiles left behind when the CLI was killed, since they can contain a
+ * login. Recent ones are kept, as another login may still be using them.
+ */
+export function deleteOldProfiles(folder = tmpdir()) {
+	for (const name of readdirSync(folder)) {
+		if (!name.startsWith(PROFILE_PREFIX)) continue;
+		const profile = path.join(folder, name);
+		try {
+			if (Date.now() - statSync(profile).mtimeMs > HOUR)
+				rmSync(profile, { recursive: true, force: true });
+		} catch {
+			// In use, or another user's
+		}
+	}
 }
 
 const waitForExit = (browser: ChildProcess) =>
@@ -131,7 +150,8 @@ async function readCookies(
 export async function getArlFromBrowser(
 	executable: string
 ): Promise<string | null> {
-	const profile = mkdtempSync(path.join(tmpdir(), "deemix-login-"));
+	deleteOldProfiles();
+	const profile = mkdtempSync(path.join(tmpdir(), PROFILE_PREFIX));
 	const args = [
 		`--user-data-dir=${profile}`,
 		"--no-first-run",
