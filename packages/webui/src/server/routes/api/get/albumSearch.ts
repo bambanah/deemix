@@ -30,12 +30,14 @@ const handler: RequestHandler<any, any, any, RawAlbumQuery> = async (
 
 	if (!req.query) {
 		res.status(400).send();
+		return;
 	}
 
 	const { term, start, nb } = parseQuery(req.query);
 
 	if (!term || term.trim() === "") {
 		res.status(400).send();
+		return;
 	}
 
 	const results = await dz.gw.search_music(term, "ALBUM", {
@@ -43,9 +45,14 @@ const handler: RequestHandler<any, any, any, RawAlbumQuery> = async (
 		limit: nb,
 	});
 
-	const albums = await Promise.all(
+	// Skip albums whose details Deezer won't return (e.g. "Track unavailable on
+	// Deezer") instead of failing the whole search.
+	const details = await Promise.allSettled(
 		results.data.map((c: any) => getAlbumDetails(dz, c.ALB_ID))
 	);
+	const albums = details
+		.filter((d) => d.status === "fulfilled")
+		.map((d) => (d as PromiseFulfilledResult<any>).value);
 
 	const output: AlbumResponse = {
 		data: albums,
