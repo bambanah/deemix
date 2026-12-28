@@ -88,6 +88,9 @@ credentials. Alternatively, run it interactively once to be prompted for an ARL:
 docker exec -it Deemix deemix https://www.deezer.com/track/3135556
 ```
 
+Or set the `DEEMIX_ARL` environment variable. The CLI then uses that ARL instead of the saved one,
+and doesn't save it.
+
 Without a valid ARL and without a TTY, the command exits 1 rather than waiting for input.
 Downloads are performed as `PUID:PGID`, so files are owned the same way as web UI downloads.
 
