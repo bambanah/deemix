@@ -81,6 +81,9 @@ Log in through the web UI, or set `DEEMIX_ARL` to your own ARL to have the serve
 `DEEMIX_ARL` turns on single user mode and takes priority over the saved login, but isn't saved
 itself. While it's set, logging out only lasts until the page is reloaded.
 
+If Deezer rejects that ARL, for example because it has expired, nobody is logged in automatically.
+Everyone can then log in with their own ARL, which isn't saved on the server or shared.
+
 #### CLI
 
 The `deemix` CLI is available inside the running container, so downloads can be triggered from
