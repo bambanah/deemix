@@ -67,9 +67,19 @@ You'll probably want to at least map the download and config folders, as well as
 | `-e DISABLE_OWNERSHIP_CHECK_MUSIC=true` | Disable ownership fix on container start for music files  |              |
 | `-e DISABLE_OWNERSHIP_CHECK_DATA=true`  | Disable ownership fix on container start for config files |              |
 
-With `DEEMIX_ARL` set, everyone who opens the web UI uses that Deezer account, so only set it if you
-trust everyone who can reach the server. It takes priority over the saved login, isn't saved itself,
-and turns on single user mode. Logging out only lasts until the page is reloaded.
+#### Logging in
+
+Log in through the web UI, or set `DEEMIX_ARL` to your own ARL to have the server log in by itself.
+
+> [!WARNING]
+> In single user mode, **everyone who can open the web UI uses the same Deezer account**: the one set
+> with `DEEMIX_ARL`, or else the last one that logged in. This is the default in Docker. Don't expose
+> the server to the internet or to people you don't trust.
+>
+> An ARL gives access to your Deezer account, so treat it like a password and don't share it.
+
+`DEEMIX_ARL` turns on single user mode and takes priority over the saved login, but isn't saved
+itself. While it's set, logging out only lasts until the page is reloaded.
 
 #### CLI
 
