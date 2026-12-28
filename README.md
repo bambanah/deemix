@@ -59,12 +59,30 @@ You'll probably want to at least map the download and config folders, as well as
 | `-e DEEMIX_MUSIC_DIR=/downloads`        | Music folder path, overrides the GUI setting when set     | `/downloads` |
 | `-e DEEMIX_HOST=0.0.0.0`                | Host to bind the server to                                | `0.0.0.0`    |
 | `-e DEEMIX_SINGLE_USER=true`            | Enables single user mode                                  | `true`       |
+| `-e DEEMIX_ARL=<arl>`                   | Logs everyone in with this ARL                            |              |
 | `-e PUID=1000`                          | User ID to use for downloaded files                       | `1000`       |
 | `-e PGID=1000`                          | Group ID to use for downloaded files                      | `1000`       |
 | `-e UMASK_SET=022`                      | Set umask                                                 | `022`        |
 | `-e DISABLE_OWNERSHIP_CHECK=true`       | Disable ownership fix on container start globally         |              |
 | `-e DISABLE_OWNERSHIP_CHECK_MUSIC=true` | Disable ownership fix on container start for music files  |              |
 | `-e DISABLE_OWNERSHIP_CHECK_DATA=true`  | Disable ownership fix on container start for config files |              |
+
+#### Logging in
+
+Log in through the web UI, or set `DEEMIX_ARL` to your own ARL to have the server log in by itself.
+
+> [!WARNING]
+> In single user mode, **everyone who can open the web UI uses the same Deezer account**: the one set
+> with `DEEMIX_ARL`, or else the last one that logged in. This is the default in Docker. Don't expose
+> the server to the internet or to people you don't trust.
+>
+> An ARL gives access to your Deezer account, so treat it like a password and don't share it.
+
+`DEEMIX_ARL` turns on single user mode and takes priority over the saved login, but isn't saved
+itself. While it's set, logging out only lasts until the page is reloaded.
+
+If Deezer rejects that ARL, for example because it has expired, nobody is logged in automatically.
+Everyone can then log in with their own ARL, which isn't saved on the server or shared.
 
 #### CLI
 

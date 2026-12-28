@@ -1,6 +1,6 @@
 import { DeemixApp } from "@/deemixApp.js";
 import { logger, removeOldLogs } from "@/helpers/logger.js";
-import { loadLoginCredentials } from "@/helpers/loginStorage.js";
+import { getEnvArl, loadLoginCredentials } from "@/helpers/loginStorage.js";
 import cookieParser from "cookie-parser";
 import { utils, type Listener } from "deemix";
 import express, { type Express } from "express";
@@ -46,10 +46,12 @@ const trustPolicy: TrustPolicy = {
 		process.env.DEEMIX_ALLOWED_HOSTS ?? argv["allowed-hosts"]
 	),
 };
+// An ARL from the environment is shared by everyone who connects
 const isSingleUser =
-	process.env.DEEMIX_SINGLE_USER === undefined
+	!!getEnvArl() ||
+	(process.env.DEEMIX_SINGLE_USER === undefined
 		? !!argv.singleuser
-		: process.env.DEEMIX_SINGLE_USER === "true";
+		: process.env.DEEMIX_SINGLE_USER === "true");
 
 const app: Express = express();
 
