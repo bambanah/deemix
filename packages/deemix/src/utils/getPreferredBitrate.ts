@@ -1,11 +1,10 @@
 import { Deezer, TrackFormats, errors as _errors, utils } from "deezer-sdk";
 import {
-	HTTPError,
 	ReadError,
+	RequestError,
 	TimeoutError,
 	default as got,
-	type CancelableRequest,
-	type Response as GotResponse,
+	type PlainResponse,
 } from "got";
 import { generateCryptedStreamURL } from "../decryption.js";
 import { PreferredBitrateNotFound, TrackNot360 } from "../errors.js";
@@ -26,6 +25,16 @@ const formats_360 = {
 	[TrackFormats.MP4_RA1]: "MP4_RA1",
 };
 
+// Connection errors worth another try when checking a stream URL.
+const RETRY_CODES = new Set([
+	"ECONNRESET",
+	"ETIMEDOUT",
+	"EPIPE",
+	"EAI_AGAIN",
+	"ERR_SOCKET_CLOSED_BEFORE_CONNECTION",
+]);
+const TEST_URL_RETRIES = 2;
+
 export async function getPreferredBitrate(
 	dz: Deezer,
 	track: Track,
@@ -40,33 +49,48 @@ export async function getPreferredBitrate(
 	let isGeolocked = false;
 	let wrongLicense = false;
 
-	async function testURL(track: Track, url: string, formatName: string) {
+	async function testURL(
+		track: Track,
+		url: string,
+		formatName: string,
+		attempt = 0
+	): Promise<boolean> {
 		if (!url) return false;
-		let request: CancelableRequest<GotResponse<string>>;
+		const sizeKey = formatName.toLowerCase();
 		try {
-			request = got
-				.get(url, {
+			// Only the status and headers are needed, so read them from a stream and
+			// destroy it before the body downloads. (With the promise API, got only
+			// emits "response" once the whole body is in.) got's own retries stay
+			// off: a retry it scheduled after the request had already failed raised
+			// an unhandled rejection that stopped the server.
+			const response = await new Promise<PlainResponse>((resolve, reject) => {
+				const stream = got.stream(url, {
 					headers: { "User-Agent": USER_AGENT_HEADER },
 					https: { rejectUnauthorized: false },
-				})
-				.on("response", (response) => {
-					track.filesizes[`${formatName.toLowerCase()}`] =
-						response.statusCode === 403
-							? 0
-							: response.headers["content-length"];
-					request.cancel();
+					retry: { limit: 0 },
+					throwHttpErrors: false,
 				});
-
-			await request;
+				stream.on("error", reject);
+				stream.once("response", (res: PlainResponse) => {
+					resolve(res);
+					stream.destroy();
+				});
+			});
+			if (response.statusCode === 403) {
+				track.filesizes[sizeKey] = 0;
+				return false;
+			}
+			if (response.statusCode < 200 || response.statusCode >= 300) return false;
+			track.filesizes[sizeKey] = response.headers["content-length"];
+			return true;
 		} catch (e) {
-			if (e.isCanceled) {
-				if (track.filesizes[`${formatName.toLowerCase()}`] === 0) return false;
-				return true;
+			const retryable =
+				e instanceof ReadError ||
+				e instanceof TimeoutError ||
+				(e instanceof RequestError && RETRY_CODES.has(e.code));
+			if (retryable && attempt < TEST_URL_RETRIES) {
+				return await testURL(track, url, formatName, attempt + 1);
 			}
-			if (e instanceof ReadError || e instanceof TimeoutError) {
-				return await testURL(track, url, formatName);
-			}
-			if (e instanceof HTTPError) return false;
 			console.trace(e);
 			throw e;
 		}
