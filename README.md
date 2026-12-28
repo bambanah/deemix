@@ -59,12 +59,17 @@ You'll probably want to at least map the download and config folders, as well as
 | `-e DEEMIX_MUSIC_DIR=/downloads`        | Music folder path, overrides the GUI setting when set     | `/downloads` |
 | `-e DEEMIX_HOST=0.0.0.0`                | Host to bind the server to                                | `0.0.0.0`    |
 | `-e DEEMIX_SINGLE_USER=true`            | Enables single user mode                                  | `true`       |
+| `-e DEEMIX_ARL=<arl>`                   | Logs everyone in with this ARL                            |              |
 | `-e PUID=1000`                          | User ID to use for downloaded files                       | `1000`       |
 | `-e PGID=1000`                          | Group ID to use for downloaded files                      | `1000`       |
 | `-e UMASK_SET=022`                      | Set umask                                                 | `022`        |
 | `-e DISABLE_OWNERSHIP_CHECK=true`       | Disable ownership fix on container start globally         |              |
 | `-e DISABLE_OWNERSHIP_CHECK_MUSIC=true` | Disable ownership fix on container start for music files  |              |
 | `-e DISABLE_OWNERSHIP_CHECK_DATA=true`  | Disable ownership fix on container start for config files |              |
+
+With `DEEMIX_ARL` set, everyone who opens the web UI uses that Deezer account, so only set it if you
+trust everyone who can reach the server. It takes priority over the saved login, isn't saved itself,
+and turns on single user mode. Logging out only lasts until the page is reloaded.
 
 #### CLI
 

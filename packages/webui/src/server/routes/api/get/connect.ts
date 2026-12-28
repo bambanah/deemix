@@ -2,6 +2,7 @@ import { Deezer } from "deezer-sdk";
 import { sessionDZ } from "@/deemixApp.js";
 import { logger } from "@/helpers/logger.js";
 import {
+	getEnvArl,
 	getLoginCredentials,
 	resetLoginCredentials,
 } from "@/helpers/loginStorage.js";
@@ -45,6 +46,8 @@ const handler: ApiHandler["handler"] = async (req, res) => {
 				if (await dz.loginViaArl(arl, child)) {
 					deemix.startQueue(dz);
 				} else {
+					if (getEnvArl())
+						logger.warn("Couldn't log in with the ARL from DEEMIX_ARL");
 					resetLoginCredentials();
 					sessionDZ[req.session.id] = new Deezer();
 				}
