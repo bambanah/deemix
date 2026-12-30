@@ -55,7 +55,7 @@ describe("generatePlaylistItem ownership check", () => {
 	});
 
 	it("rejects a private playlist with an invalid owner id", async () => {
-		const dz = makeDz(12345, makePlaylist("12abc"));
+		const dz = makeDz(12345, makePlaylist("012345"));
 
 		await expect(
 			generatePlaylistItem(dz, "999", 1, undefined, [])
