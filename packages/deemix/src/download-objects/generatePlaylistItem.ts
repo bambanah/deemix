@@ -18,6 +18,16 @@ import type { Single } from "./Single.js";
 
 const { map_user_playlist, mapGwTrackToDeezer: map_track } = utils;
 
+function normalizeUserId(value: unknown): string | null {
+	if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) {
+		return String(value);
+	}
+	if (typeof value === "string" && /^[1-9]\d*$/.test(value)) {
+		return value;
+	}
+	return null;
+}
+
 export async function generatePlaylistItem(
 	dz: Deezer,
 	id: string,
@@ -49,8 +59,16 @@ export async function generatePlaylistItem(
 			}
 		}
 		// Check if private playlist and owner
-		if (!playlistAPI.public && playlistAPI.creator.id !== dz.currentUser.id) {
-			throw new NotYourPrivatePlaylist(`https://deezer.com/playlist/${id}`);
+		if (!playlistAPI.public) {
+			const ownerId = normalizeUserId(playlistAPI.creator?.id);
+			const currentUserId = normalizeUserId(dz.currentUser?.id);
+			if (
+				ownerId === null ||
+				currentUserId === null ||
+				ownerId !== currentUserId
+			) {
+				throw new NotYourPrivatePlaylist(`https://deezer.com/playlist/${id}`);
+			}
 		}
 	}
 
